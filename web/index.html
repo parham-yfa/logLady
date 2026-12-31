@@ -32,8 +32,56 @@
 
   <title>Log Lady</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    body { margin: 0; background: #F0F2F5; }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      background: #F0F2F5; color: #2D3436; font-family: system-ui, sans-serif;
+    }
+    #splash h1 { margin: 0; font-size: 28px; }
+    #splash .spinner {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid #d5d9de; border-top-color: #2D3436;
+      animation: spin 1s linear infinite;
+    }
+    #splash button {
+      padding: 14px 28px; border: 0; border-radius: 16px;
+      background: #2D3436; color: #fff; font: 600 16px system-ui, sans-serif;
+    }
+    #splash [hidden] { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <!-- Shown until Flutter draws its first frame, so startup is never blank. -->
+  <div id="splash">
+    <h1>Logland</h1>
+    <div class="spinner"></div>
+    <button id="splash-reload" onclick="location.reload()" hidden>Reload</button>
+  </div>
+  <script>
+    (function () {
+      function offerReload() {
+        var button = document.getElementById('splash-reload');
+        if (button) button.hidden = false;
+      }
+      var timer = setTimeout(offerReload, 12000);
+      // Capture phase: script download errors don't bubble.
+      window.addEventListener('error', offerReload, true);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(timer);
+        window.removeEventListener('error', offerReload, true);
+        var splash = document.getElementById('splash');
+        if (splash) splash.remove();
+        // After startup, so saving files for offline use doesn't slow it down.
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('sw.js').catch(function () {});
+        }
+      }, { once: true });
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

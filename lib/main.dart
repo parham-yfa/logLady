@@ -1,26 +1,360 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 // ---------------------------------------------------------
 // 🚀 INITIALIZATION
 // ---------------------------------------------------------
+/// Fails reads and auth requests that stall (e.g. when the phone's connection is
+/// still waking up) so they can be retried instead of hanging forever.
+/// Writes are left alone: timing one out could make a saved log look unsaved.
+class _TimeoutClient extends http.BaseClient {
+  final http.Client _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    final response = _inner.send(request);
+    final canTimeOut = request.method == 'GET' || request.url.path.startsWith('/auth/');
+    return canTimeOut ? response.timeout(const Duration(seconds: 10)) : response;
+  }
+
+  @override
+  void close() => _inner.close();
+}
+
+/// Set when the app was opened from a password reset email.
+bool _openedFromResetLink = false;
+
+/// Why an emailed link didn't work, e.g. because it expired.
+String? _linkError;
+
+/// Loads the bundled fonts before the first frame, so text isn't measured with
+/// a fallback font and then cut off. Gives up quickly rather than delay startup.
+Future<void> _loadFonts() async {
+  try {
+    await GoogleFonts.pendingFonts([
+      for (final weight in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700, FontWeight.w800])
+        GoogleFonts.inter(fontWeight: weight),
+    ]).timeout(const Duration(seconds: 3));
+  } catch (_) {
+    // Text still shows once the fonts arrive, or in a fallback font.
+  }
+}
+
 Future<void> main() async {
+  // Read the link first: Flutter replaces the URL fragment once it starts.
+  if (kIsWeb) {
+    try {
+      final link = Uri.splitQueryString(Uri.base.fragment);
+      _openedFromResetLink = link['type'] == 'recovery';
+      _linkError = link['error_description'];
+    } catch (_) {
+      // Not an emailed link.
+    }
+  }
   WidgetsFlutterBinding.ensureInitialized();
+  final fonts = _loadFonts();
+  await initializeDateFormatting();
+  final prefs = await SharedPreferences.getInstance();
+  setTurkish(prefs.getBool('is_turkish') ?? false);
   
   await Supabase.initialize(
+    httpClient: _TimeoutClient(),
+    // Emailed links open in the browser, not in the home-screen app. The default
+    // (PKCE) flow only works in the same place the link was requested from.
+    authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.implicit),
     // ⚠️ REPLACE WITH YOUR ACTUAL KEYS
     url: 'https://rcizfrkctjctjgicizvz.supabase.co',
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJjaXpmcmtjdGpjdGpnaWNpenZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzExNjUzODcsImV4cCI6MjA4Njc0MTM4N30.BxhUM1Tur_YKKwU40XIeqm9Mi0diO6A1f_zNoZEa6V8', 
   );
 
+  await fonts;
   runApp(const LogLadyApp());
+}
+
+// ---------------------------------------------------------
+// 🌍 LOCALIZATION ENGINE
+// ---------------------------------------------------------
+final ValueNotifier<bool> isTurkish = ValueNotifier(false); // Default to English
+
+void setTurkish(bool value) {
+  isTurkish.value = value;
+  Intl.defaultLocale = value ? 'tr' : 'en';
+}
+
+Future<void> _toggleLanguage() async {
+  setTurkish(!isTurkish.value);
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setBool('is_turkish', isTurkish.value);
+}
+
+const Map<String, Map<String, String>> translations = {
+  'en': {
+    'good_morning': 'Good Morning Log Lady,',
+    'good_afternoon': 'Good Afternoon Log Lady,',
+    'good_evening': 'Good Evening Log Lady,',
+    'fitness_hq': 'Logland',
+    'stacking': 'Habit Stacking',
+    'recent': 'Recent Logs',
+    'log_btn': 'Log Activity',
+    'save': 'Save Entry',
+    'activity_label': 'Activity Type',
+    'duration_label': 'Duration',
+    'custom_min': 'Custom min',
+    'min': 'min',
+    'mins': 'mins',
+    'add_tag_title': 'Add New Tag',
+    'enter_tag': 'Activity Name',
+    'add': 'Add',
+    'cancel': 'Cancel',
+    'ok': 'OK',
+    'undo': 'Undo',
+    'double_sessions': 'Double sessions',
+    'tip_shield': 'Rest days keep your streak going. No duration needed.',
+    'notes_label': 'Notes',
+    'notes_hint': 'Optional note...',
+    'edit_log': 'Edit Log',
+    'update': 'Save Changes',
+    'delete': 'Delete',
+    'daily': 'Daily',
+    'weekly': 'Weekly',
+    'monthly': 'Monthly',
+    'days': 'days',
+    'weeks': 'weeks',
+    'months': 'months',
+    'current_run': 'Current run',
+    'streak_desc':
+        'Consecutive days, weeks, or months with at least one log, added to your starting total. The current run restarts after a missed day, week, or month.',
+    'stacking_desc': 'The total count of days where you performed more than one activity.',
+    'delete_tag_title': 'Delete Tag',
+    'delete_tag_body': 'Remove this activity tag? Your past logs are kept.',
+    'delete_confirm_title': 'Delete Log',
+    'delete_confirm_body': 'Remove this activity log?',
+    'date_label': 'Date',
+    'error_title': 'Something went wrong',
+    'error_save': 'Failed to save. Please try again.',
+    'error_delete': 'Failed to delete. Please try again.',
+    'error_load': 'Could not load your logs. Check your connection.',
+    'error_refresh': "Can't refresh right now. Showing saved logs.",
+    'error_unexpected': 'An unexpected error occurred.',
+    'retry': 'Retry',
+    'log_again': 'Log again today',
+    'logged': 'Logged',
+    'show_all': 'Show all',
+    'no_logs': 'No logs yet. Tap "Log Activity" to add your first.',
+    'no_logs_day': 'No logs on this day.',
+    'range_week': 'Week',
+    'range_month': 'Month',
+    'range_year': 'Year',
+    'trend_week': 'Last 7 days (mins)',
+    'trend_month': 'Last 5 weeks (mins)',
+    'trend_year': 'Last 12 months (mins)',
+    'format_month': 'Month',
+    'format_two_weeks': '2 weeks',
+    'format_week': 'Week',
+    'goal_title': 'Weekly Goal',
+    'goal_set': 'Set a goal',
+    'goal_hint': 'Minutes per week',
+    'goal_done': 'Goal reached!',
+    'sign_out': 'Sign Out',
+    'sign_out_body': 'Sign out of Logland on this device?',
+    'welcome_back': 'Welcome back.',
+    'create_your_account': 'Create your account.',
+    'email': 'Email',
+    'password': 'Password',
+    'sign_in': 'Sign In',
+    'create_account': 'Create Account',
+    'no_account': "Don't have an account? ",
+    'have_account': 'Already have an account? ',
+    'forgot_password': 'Forgot password?',
+    'enter_email_first': 'Enter your email above first.',
+    'reset_sent': 'If that email has an account, a reset link is on its way.',
+    'new_password': 'New password',
+    'new_password_title': 'Choose a new password.',
+    'password_too_short': 'Use at least 6 characters.',
+  },
+  'tr': {
+    'good_morning': 'Log Lady Günaydın,',
+    'good_afternoon': 'Log Lady İyi Günler,',
+    'good_evening': 'Log Lady İyi Akşamlar,',
+    'fitness_hq': 'Logland',
+    'stacking': 'Zincirleme',
+    'recent': 'Son Kayıtlar',
+    'log_btn': 'Aktivite Ekle',
+    'save': 'Kaydet',
+    'activity_label': 'Aktivite Türü',
+    'duration_label': 'Süre',
+    'custom_min': 'Özel dk',
+    'min': 'dk',
+    'mins': 'dk',
+    'add_tag_title': 'Yeni Etiket Ekle',
+    'enter_tag': 'Aktivite Adı',
+    'add': 'Ekle',
+    'cancel': 'İptal',
+    'ok': 'Tamam',
+    'undo': 'Geri Al',
+    'double_sessions': 'Çift antrenman',
+    'tip_shield': 'Dinlenme günleri serinizi korur. Süre girmeniz gerekmez.',
+    'notes_label': 'Notlar',
+    'notes_hint': 'İsteğe bağlı not...',
+    'edit_log': 'Kaydı Düzenle',
+    'update': 'Değişiklikleri Kaydet',
+    'delete': 'Sil',
+    'daily': 'Günlük',
+    'weekly': 'Haftalık',
+    'monthly': 'Aylık',
+    'days': 'gün',
+    'weeks': 'hafta',
+    'months': 'ay',
+    'current_run': 'Güncel seri',
+    'streak_desc':
+        'En az bir kayıt içeren ardışık gün, hafta veya aylar, başlangıç toplamınıza eklenir. Bir gün, hafta veya ay kaçırıldığında güncel seri yeniden başlar.',
+    'stacking_desc': 'Birden fazla aktivite yaptığınız toplam gün sayısı.',
+    'delete_tag_title': 'Etiketi Sil',
+    'delete_tag_body': 'Bu aktivite etiketi kaldırılsın mı? Geçmiş kayıtlarınız korunur.',
+    'delete_confirm_title': 'Kaydı Sil',
+    'delete_confirm_body': 'Bu aktivite kaydı silinsin mi?',
+    'date_label': 'Tarih',
+    'error_title': 'Bir sorun oluştu',
+    'error_save': 'Kayıt başarısız. Lütfen tekrar deneyin.',
+    'error_delete': 'Silme başarısız. Lütfen tekrar deneyin.',
+    'error_load': 'Kayıtlar yüklenemedi. Bağlantınızı kontrol edin.',
+    'error_refresh': 'Şu anda yenilenemiyor. Kayıtlı veriler gösteriliyor.',
+    'error_unexpected': 'Beklenmeyen bir hata oluştu.',
+    'retry': 'Tekrar Dene',
+    'log_again': 'Bugün tekrar ekle',
+    'logged': 'Eklendi',
+    'show_all': 'Tümünü göster',
+    'no_logs': 'Henüz kayıt yok. İlk kaydınız için "Aktivite Ekle"ye dokunun.',
+    'no_logs_day': 'Bu günde kayıt yok.',
+    'range_week': 'Hafta',
+    'range_month': 'Ay',
+    'range_year': 'Yıl',
+    'trend_week': 'Son 7 gün (dk)',
+    'trend_month': 'Son 5 hafta (dk)',
+    'trend_year': 'Son 12 ay (dk)',
+    'format_month': 'Ay',
+    'format_two_weeks': '2 hafta',
+    'format_week': 'Hafta',
+    'goal_title': 'Haftalık Hedef',
+    'goal_set': 'Hedef belirle',
+    'goal_hint': 'Haftalık dakika',
+    'goal_done': 'Hedefe ulaşıldı!',
+    'sign_out': 'Çıkış Yap',
+    'sign_out_body': "Bu cihazda Logland'den çıkış yapılsın mı?",
+    'welcome_back': 'Tekrar hoş geldiniz.',
+    'create_your_account': 'Hesabınızı oluşturun.',
+    'email': 'E-posta',
+    'password': 'Şifre',
+    'sign_in': 'Giriş Yap',
+    'create_account': 'Hesap Oluştur',
+    'no_account': 'Hesabınız yok mu? ',
+    'have_account': 'Zaten hesabınız var mı? ',
+    'forgot_password': 'Şifrenizi mi unuttunuz?',
+    'enter_email_first': 'Önce yukarıya e-postanızı girin.',
+    'reset_sent': 'Bu e-postaya ait bir hesap varsa sıfırlama bağlantısı gönderildi.',
+    'new_password': 'Yeni şifre',
+    'new_password_title': 'Yeni bir şifre seçin.',
+    'password_too_short': 'En az 6 karakter kullanın.',
+  },
+};
+
+String t(String key) => translations[isTurkish.value ? 'tr' : 'en']![key] ?? key;
+
+// ---------------------------------------------------------
+// 📅 DATES, STREAKS & TRENDS (pure functions, see test/)
+// ---------------------------------------------------------
+
+/// Calendar day as stored in the `activity_date` column, which is a plain date.
+/// Never convert to UTC first: that moves late or early logs to another day.
+String dayKey(DateTime d) => DateFormat('yyyy-MM-dd', 'en').format(d);
+
+DateTime logDay(Map<String, dynamic> log) {
+  final d = DateTime.parse(log['activity_date'] as String).toLocal();
+  return DateTime(d.year, d.month, d.day);
+}
+
+int logMinutes(Map<String, dynamic> log) => (log['duration'] as num?)?.toInt() ?? 0;
+
+DateTime startOfWeek(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
+
+bool isRestActivity(String type) => RegExp(r'\b(rest|dinlenme)\b').hasMatch(type.toLowerCase());
+
+/// Counts consecutive periods with a log, going back from [current]. The current
+/// period may still be empty: it isn't over yet, so it doesn't break the run.
+int _countRun(Set<String> logged, DateTime current, DateTime Function(DateTime) previous) {
+  var period = logged.contains(dayKey(current)) ? current : previous(current);
+  var run = 0;
+  while (logged.contains(dayKey(period))) {
+    run++;
+    period = previous(period);
+  }
+  return run;
+}
+
+({int daily, int weekly, int monthly}) currentRuns(Iterable<DateTime> days, DateTime now) {
+  return (
+    daily: _countRun(
+      days.map(dayKey).toSet(),
+      DateTime(now.year, now.month, now.day),
+      (d) => DateTime(d.year, d.month, d.day - 1),
+    ),
+    weekly: _countRun(
+      days.map((d) => dayKey(startOfWeek(d))).toSet(),
+      startOfWeek(now),
+      (d) => DateTime(d.year, d.month, d.day - 7),
+    ),
+    monthly: _countRun(
+      days.map((d) => dayKey(DateTime(d.year, d.month))).toSet(),
+      DateTime(now.year, now.month),
+      (d) => DateTime(d.year, d.month - 1),
+    ),
+  );
+}
+
+enum TrendRange { week, month, year }
+
+({List<int> totals, List<String> labels}) buildTrend(
+  List<Map<String, dynamic>> logs,
+  TrendRange range,
+  DateTime now,
+) {
+  final (starts, bucketOf, label) = switch (range) {
+    TrendRange.week => (
+        [for (var i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i)],
+        (DateTime d) => d,
+        DateFormat.E(),
+      ),
+    TrendRange.month => (
+        [for (var i = 4; i >= 0; i--) startOfWeek(DateTime(now.year, now.month, now.day - 7 * i))],
+        startOfWeek,
+        DateFormat('d MMM'),
+      ),
+    TrendRange.year => (
+        [for (var i = 11; i >= 0; i--) DateTime(now.year, now.month - i)],
+        (DateTime d) => DateTime(d.year, d.month),
+        DateFormat.MMM(),
+      ),
+  };
+  final minutes = <String, int>{};
+  for (final log in logs) {
+    minutes.update(dayKey(bucketOf(logDay(log))), (m) => m + logMinutes(log), ifAbsent: () => logMinutes(log));
+  }
+  return (
+    totals: [for (final s in starts) minutes[dayKey(s)] ?? 0],
+    labels: [for (final s in starts) label.format(s)],
+  );
 }
 
 class LogLadyApp extends StatelessWidget {
@@ -28,16 +362,54 @@ class LogLadyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFF0F2F5),
-        textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2D3436)),
-        useMaterial3: true,
+    return ValueListenableBuilder<bool>(
+      valueListenable: isTurkish,
+      builder: (context, turkish, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        locale: Locale(turkish ? 'tr' : 'en'),
+        supportedLocales: const [Locale('en'), Locale('tr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: ThemeData(
+          brightness: Brightness.light,
+          scaffoldBackgroundColor: const Color(0xFFF0F2F5),
+          textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2D3436)),
+          useMaterial3: true,
+        ),
+        home: const AuthGate(),
       ),
-      home: const AuthGate(),
+    );
+  }
+}
+
+/// Switches between English and Turkish. Screens rebuild because their build
+/// methods depend on the app's locale.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: _toggleLanguage,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              Localizations.localeOf(context).languageCode.toUpperCase(),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(width: 4),
+            const Icon(Icons.language, size: 16),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -45,27 +417,49 @@ class LogLadyApp extends StatelessWidget {
 // ---------------------------------------------------------
 // 🔐 AUTH GATE
 // ---------------------------------------------------------
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<AuthState>(
-      stream: Supabase.instance.client.auth.onAuthStateChange,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            backgroundColor: Color(0xFFF0F2F5),
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        final session = snapshot.data?.session;
-        if (session != null) {
-          return const DashboardScreen();
-        }
-        return const AuthScreen();
-      },
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  late final StreamSubscription<AuthState> _authSubscription;
+  bool _ready = false;
+  bool _choosingPassword = _openedFromResetLink;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (state) => setState(() {
+        _ready = true;
+        if (state.event == AuthChangeEvent.passwordRecovery) _choosingPassword = true;
+      }),
+      // A failed token refresh arrives here. The user is still signed in, so
+      // the current session decides what to show, not the error.
+      onError: (Object _) => setState(() => _ready = true),
     );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) return const AuthScreen();
+    if (_choosingPassword) {
+      return NewPasswordScreen(onDone: () => setState(() => _choosingPassword = false));
+    }
+    return DashboardScreen(key: ValueKey(session.user.id));
   }
 }
 
@@ -82,7 +476,8 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   bool _isSignIn = true;
   bool _isLoading = false;
-  String? _errorMessage;
+  String? _errorMessage = _linkError;
+  String? _infoMessage;
 
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
@@ -98,6 +493,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _infoMessage = null;
     });
     try {
       if (_isSignIn) {
@@ -114,7 +510,30 @@ class _AuthScreenState extends State<AuthScreen> {
     } on AuthException catch (e) {
       if (mounted) setState(() => _errorMessage = e.message);
     } catch (e) {
-      if (mounted) setState(() => _errorMessage = 'An unexpected error occurred.');
+      if (mounted) setState(() => _errorMessage = t('error_unexpected'));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _sendResetLink() async {
+    final email = _emailCtrl.text.trim();
+    setState(() {
+      _infoMessage = null;
+      _errorMessage = email.isEmpty ? t('enter_email_first') : null;
+      _isLoading = email.isNotEmpty;
+    });
+    if (email.isEmpty) return;
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: kIsWeb ? '${Uri.base.origin}${Uri.base.path}' : null,
+      );
+      if (mounted) setState(() => _infoMessage = t('reset_sent'));
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = t('error_unexpected'));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -122,6 +541,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context); // Rebuild when the language changes.
     return Scaffold(
       backgroundColor: const Color(0xFFF0F2F5),
       body: SafeArea(
@@ -133,6 +553,7 @@ class _AuthScreenState extends State<AuthScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 40),
+                const Align(alignment: Alignment.centerRight, child: LanguageButton()),
                 Text(
                   'Logland',
                   style: GoogleFonts.inter(
@@ -143,7 +564,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _isSignIn ? 'Welcome back.' : 'Create your account.',
+                  t(_isSignIn ? 'welcome_back' : 'create_your_account'),
                   style: GoogleFonts.inter(fontSize: 16, color: Colors.grey[500]),
                 ),
                 const SizedBox(height: 40),
@@ -162,7 +583,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Email
-                      Text('Email', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[600])),
+                      Text(t('email'), style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[600])),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _emailCtrl,
@@ -182,7 +603,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 20),
 
                       // Password
-                      Text('Password', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[600])),
+                      Text(t('password'), style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[600])),
                       const SizedBox(height: 8),
                       TextField(
                         controller: _passwordCtrl,
@@ -215,6 +636,20 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ],
 
+                      if (_infoMessage != null) ...[
+                        const SizedBox(height: 16),
+                        Text(_infoMessage!, style: GoogleFonts.inter(color: Colors.green.shade800, fontSize: 13)),
+                      ],
+
+                      if (_isSignIn)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _isLoading ? null : _sendResetLink,
+                            child: Text(t('forgot_password')),
+                          ),
+                        ),
+
                       const SizedBox(height: 28),
 
                       // Primary button
@@ -236,7 +671,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                                 )
                               : Text(
-                                  _isSignIn ? 'Sign In' : 'Create Account',
+                                  t(_isSignIn ? 'sign_in' : 'create_account'),
                                   style: GoogleFonts.inter(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -257,14 +692,15 @@ class _AuthScreenState extends State<AuthScreen> {
                     onTap: () => setState(() {
                       _isSignIn = !_isSignIn;
                       _errorMessage = null;
+                      _infoMessage = null;
                     }),
                     child: RichText(
                       text: TextSpan(
                         style: GoogleFonts.inter(color: Colors.grey[500], fontSize: 14),
                         children: [
-                          TextSpan(text: _isSignIn ? "Don't have an account? " : "Already have an account? "),
+                          TextSpan(text: t(_isSignIn ? 'no_account' : 'have_account')),
                           TextSpan(
-                            text: _isSignIn ? 'Create one' : 'Sign in',
+                            text: t(_isSignIn ? 'create_account' : 'sign_in'),
                             style: GoogleFonts.inter(
                               color: const Color(0xFF2D3436),
                               fontWeight: FontWeight.w700,
@@ -286,6 +722,82 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
+/// Shown after opening a password reset link.
+class NewPasswordScreen extends StatefulWidget {
+  const NewPasswordScreen({super.key, required this.onDone});
+
+  final VoidCallback onDone;
+
+  @override
+  State<NewPasswordScreen> createState() => _NewPasswordScreenState();
+}
+
+class _NewPasswordScreenState extends State<NewPasswordScreen> {
+  final _passwordCtrl = TextEditingController();
+  bool _saving = false;
+  String? _errorMessage;
+
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final password = _passwordCtrl.text.trim(); // Sign-in trims too.
+    if (password.length < 6) {
+      setState(() => _errorMessage = t('password_too_short'));
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _errorMessage = null;
+    });
+    try {
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: password));
+      if (mounted) widget.onDone();
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = t('error_unexpected'));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Localizations.localeOf(context); // Rebuild when the language changes.
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('new_password_title'), style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _passwordCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(labelText: t('new_password'), errorText: _errorMessage, filled: true, fillColor: Colors.white),
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 56)),
+                  child: Text(t('update')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -297,99 +809,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   // ---------------------------------------------------------
   // 🎛️ CONFIGURATION: LEGACY STARTING POINTS
   // ---------------------------------------------------------
-  final int legacyStreakDays = 5000;     // She starts with a 12-day streak
-  final int legacyStackCount = 50;     // She has done double-sessions 25 times before
-  
-  // ---------------------------------------------------------
-  // 🌍 LOCALIZATION ENGINE
-  // ---------------------------------------------------------
-  bool _isTurkish = false; // Default to English
-
-  String t(String key) {
-    const Map<String, Map<String, String>> dict = {
-      'en': {
-        'good_morning': 'Good Morning Log Lady,',
-        'fitness_hq': 'Logland',
-        'streak_title': 'Streak Depth',
-        'momentum': 'Momentum',
-        'velocity': 'Velocity Score',
-        'anchor': 'Routine Anchor',
-        'stacking': 'Habit Stacking',
-        'stacks': 'Stacks',
-        'recent': 'Recent Logs',
-        'log_btn': 'Log Activity',
-        'save': 'Save Entry',
-        'activity_label': 'Activity Type',
-        'duration_label': 'Duration',
-        'custom_min': 'Custom min',
-        'add_tag_title': 'Add New Tag',
-        'enter_tag': 'Activity Name',
-        'add': 'Add',
-        'cancel': 'Cancel',
-        'window': 'Window',
-        'consistency': 'consistency',
-        'double_sessions': 'Double sessions',
-        'tip_shield': 'Tip: Select "Rest" to use Shield Protection',
-        'notes_label': 'Notes', 'notes_hint': 'Optional note...',
-        'edit_log': 'Edit Log', 'update': 'Save Changes', 'delete': 'Delete',
-        'daily': 'Daily', 'weekly': 'Weekly', 'monthly': 'Monthly',
-        'days': 'days', 'wks': 'weeks', 'mos': 'months',
-        'streak_desc': 'The number of consecutive days, weeks, or months you have logged activity.',
-        'momentum_desc': 'A weighted score based on your activity frequency over the last 30 days.',
-        'anchor_desc': 'The 2-hour time window where you are most consistent with your sessions.',
-        'stacking_desc': 'The total count of days where you performed more than one activity.',
-        'weekly_activity': 'Weekly Activity (mins)',
-        'delete_tag_title': 'Delete Tag',
-        'delete_tag_body': 'Remove this activity tag?',
-        'delete_confirm_title': 'Delete Log',
-        'delete_confirm_body': 'Remove this activity log?',
-        'date_label': 'Date',
-        'error_save': 'Failed to save. Please try again.',
-        'error_delete': 'Failed to delete. Please try again.',
-      },
-      'tr': {
-        'good_morning': 'Log Lady Günaydın,',
-        'fitness_hq': 'Logland',
-        'streak_title': 'Seri Derinliği',
-        'momentum': 'Momentum',
-        'velocity': 'Hız Puanı',
-        'anchor': 'Rutin Çapası',
-        'stacking': 'Zincirleme',
-        'stacks': 'Zincir',
-        'recent': 'Son Kayıtlar',
-        'log_btn': 'Aktivite Ekle',
-        'save': 'Kaydet',
-        'activity_label': 'Aktivite Türü',
-        'duration_label': 'Süre',
-        'custom_min': 'Özel dk',
-        'add_tag_title': 'Yeni Etiket Ekle',
-        'enter_tag': 'Aktivite Adı',
-        'add': 'Ekle',
-        'cancel': 'İptal',
-        'window': 'Aralık',
-        'consistency': 'tutarlılık',
-        'double_sessions': 'Çift antrenman',
-        'tip_shield': 'İpucu: Seriyi korumak için "Rest" seçin',
-        'notes_label': 'Notlar', 'notes_hint': 'İsteğe bağlı not...',
-        'edit_log': 'Kaydı Düzenle', 'update': 'Değişiklikleri Kaydet', 'delete': 'Sil',
-        'daily': 'Günlük', 'weekly': 'Hft', 'monthly': 'Aylık',
-        'days': 'gün', 'wks': 'hafta', 'mos': 'ay',
-        'streak_desc': 'Aktivite kaydettiğiniz ardışık gün, hafta veya ay sayısı.',
-        'momentum_desc': 'Son 30 gündeki aktivite sıklığınıza dayalı ağırlıklı bir puan.',
-        'anchor_desc': 'Antrenmanlarınızda en tutarlı olduğunuz 2 saatlik zaman aralığı.',
-        'stacking_desc': 'Birden fazla aktivite yaptığınız toplam gün sayısı.',
-        'weekly_activity': 'Haftalık Aktivite (dk)',
-        'delete_tag_title': 'Etiketi Sil',
-        'delete_tag_body': 'Bu aktivite etiketini kaldır?',
-        'delete_confirm_title': 'Kaydı Sil',
-        'delete_confirm_body': 'Bu aktivite kaydını kaldır?',
-        'date_label': 'Tarih',
-        'error_save': 'Kayıt başarısız. Lütfen tekrar deneyin.',
-        'error_delete': 'Silme başarısız. Lütfen tekrar deneyin.',
-      }
-    };
-    return dict[_isTurkish ? 'tr' : 'en']![key] ?? key;
-  }
+  static const int legacyStreakDays = 5000; // Added to every streak total
+  static const int legacyStackCount = 50; // Double-session days before the app
 
   // ---------------------------------------------------------
   // 📊 STATE VARIABLES
@@ -397,11 +818,24 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
   CalendarFormat _calendarFormat = CalendarFormat.twoWeeks;
+  TrendRange _trendRange = TrendRange.week;
+  int _weeklyGoal = 0; // Minutes; 0 means no goal set
+  bool _quickLogging = false;
 
   // Default Tags
   List<String> _activityTags = ['Yoga', 'HIIT', 'Walk', 'Run', 'Pilates', 'Weights', 'Swim', 'Rest'];
+  // Deleted tags that past logs still use, so they aren't offered again.
+  Set<String> _hiddenTags = {};
 
-  late Stream<List<Map<String, dynamic>>> _logStream;
+  late final String _userId = Supabase.instance.client.auth.currentUser!.id;
+  String get _cacheKey => 'logs_cache_$_userId';
+
+  List<Map<String, dynamic>>? _logs; // null until loaded from the cache or server
+  StreamSubscription<List<Map<String, dynamic>>>? _logSubscription;
+  Timer? _retryTimer;
+  int _retryCount = 0;
+  bool _loadFailed = false;
+  bool _realtimeFailed = false;
   int _lastLogCount = -1;
   final Set<dynamic> _deletedIds = {};
 
@@ -411,519 +845,847 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    final userId = Supabase.instance.client.auth.currentUser!.id;
-    _logStream = Supabase.instance.client
-        .from('activity_logs')
-        .stream(primaryKey: ['id'])
-        .eq('user_id', userId)
-        .order('activity_date', ascending: false);
     _chartController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
     _chartAnimation = CurvedAnimation(parent: _chartController, curve: Curves.easeOutQuart);
     _chartController.forward();
-    _loadTags();
+    _loadSaved();
+    _subscribeToLogs();
   }
 
-  Future<void> _loadTags() async {
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    _logSubscription?.cancel();
+    _chartController.dispose();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------
+  // 💾 LOADING & SAVING
+  // ---------------------------------------------------------
+
+  /// Loads what is stored on this device: tags, goal, and the last seen logs,
+  /// which are shown until the server answers.
+  Future<void> _loadSaved() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList('activity_tags');
-    if (saved != null && mounted) {
-      setState(() => _activityTags = saved);
+    List<Map<String, dynamic>>? cachedLogs;
+    try {
+      final cached = prefs.getString(_cacheKey);
+      if (cached != null) cachedLogs = (jsonDecode(cached) as List).cast<Map<String, dynamic>>();
+    } catch (_) {
+      // Unreadable cache: wait for the server instead.
+    }
+    if (!mounted) return;
+    setState(() {
+      _activityTags = prefs.getStringList('activity_tags') ?? _activityTags;
+      _hiddenTags = (prefs.getStringList('hidden_tags') ?? []).toSet();
+      _weeklyGoal = prefs.getInt('weekly_goal') ?? 0;
+      _logs ??= cachedLogs;
+    });
+  }
+
+  Future<void> _cacheLogs(List<Map<String, dynamic>> logs) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cacheKey, jsonEncode(logs));
+    } catch (_) {
+      // Storage full or blocked. The app works without the cache.
     }
   }
 
   Future<void> _saveTags() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('activity_tags', _activityTags);
+    await prefs.setStringList('hidden_tags', _hiddenTags.toList());
   }
 
-  @override
-  void dispose() {
-    _chartController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _logStream,
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-
-        final logs = snapshot.data!.where((e) => !_deletedIds.contains(e['id'])).toList();
-        if (logs.length != _lastLogCount) {
-          _lastLogCount = logs.length;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _chartController.forward(from: 0);
-          });
-        }
-        final historicalTags = logs.map((e) => e['type'] as String).toSet();
-        final metrics = _calculateSmartMetrics(logs);
-
-        return Scaffold(
-          body: SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                // HEADER & LANGUAGE TOGGLE
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(t('good_morning'), style: GoogleFonts.inter(color: Colors.grey[500], fontSize: 14)),
-                            Text(t('fitness_hq'), style: GoogleFonts.inter(color: const Color(0xFF2D3436), fontWeight: FontWeight.w800, fontSize: 28)),
-                          ],
-                        ),
-                        // Header action buttons
-                        Row(
-                          children: [
-                            // Language Toggle Button
-                            GestureDetector(
-                              onTap: () => setState(() => _isTurkish = !_isTurkish),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.grey.shade300),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(_isTurkish ? "TR" : "EN", style: const TextStyle(fontWeight: FontWeight.bold)),
-                                    const SizedBox(width: 4),
-                                    const Icon(Icons.language, size: 16),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            // Sign Out Button
-                            GestureDetector(
-                              onTap: () async {
-                                await Supabase.instance.client.auth.signOut();
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.grey.shade300),
-                                ),
-                                child: const Icon(Icons.logout, size: 16, color: Color(0xFF2D3436)),
-                              ),
-                            ),
-                          ],
-                        )
-                      ],
-                    ),
-                  ),
-                ),
-
-                // DASHBOARD GRID
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      
-                      // ROW 1: DAILY & WEEKLY STREAKS
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSmartCard(
-                              title: t('daily'),
-                              icon: Icons.local_fire_department,
-                              iconColor: Colors.orange,
-                              description: t('streak_desc'),
-                              content: Text("${metrics['streak_daily']} ${t('days')}", style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildSmartCard(
-                              title: t('weekly'),
-                              icon: Icons.calendar_view_week,
-                              iconColor: Colors.deepOrange,
-                              description: t('streak_desc'),
-                              content: Text("${metrics['streak_weekly']} ${t('weeks')}", style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // ROW 2: MONTHLY STREAK & HABIT STACKING
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSmartCard(
-                              title: t('monthly'),
-                              icon: Icons.calendar_month,
-                              iconColor: Colors.red,
-                              description: t('streak_desc'),
-                              content: Text("${metrics['streak_monthly']} ${t('months')}", style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildSmartCard(
-                              title: t('stacking'),
-                              icon: Icons.layers,
-                              iconColor: Colors.pinkAccent,
-                              description: t('stacking_desc'),
-                              content: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text("${metrics['stacks']}", style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
-                                  Text(t('double_sessions'), style: GoogleFonts.inter(fontSize: 12, color: Colors.grey)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      
-                      // WEEKLY ACTIVITY CHART
-                      _buildActivityChart(logs),
-                      const SizedBox(height: 12),
-
-                      // CALENDAR
-                      Container(
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
-                        padding: const EdgeInsets.all(12),
-                        child: TableCalendar(
-                          firstDay: DateTime.utc(2020, 1, 1),
-                          lastDay: DateTime.utc(2030, 12, 31),
-                          focusedDay: _focusedDay,
-                          selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-                          onDaySelected: (selectedDay, focusedDay) {
-                            setState(() {
-                              _selectedDay = selectedDay;
-                              _focusedDay = focusedDay;
-                            });
-                          },
-                          calendarFormat: _calendarFormat,
-                          onFormatChanged: (format) => setState(() => _calendarFormat = format),
-                          calendarStyle: const CalendarStyle(
-                            todayDecoration: BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                            selectedDecoration: BoxDecoration(color: Colors.blueAccent, shape: BoxShape.circle),
-                          ),
-                          calendarBuilders: CalendarBuilders(
-                            markerBuilder: (context, day, events) {
-                              if (events.isEmpty) return null;
-                              return Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: events.take(4).map((e) {
-                                  final log = e as Map<String, dynamic>;
-                                  return Container(
-                                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                                    width: 6, height: 6,
-                                    decoration: BoxDecoration(
-                                      color: _getActivityColor(log['type'].toString()),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  );
-                                }).toList(),
-                              );
-                            },
-                          ),
-                          eventLoader: (day) {
-                            return logs.where((log) => isSameDay(DateTime.parse(log['activity_date']).toLocal(), day)).toList();
-                          },
-                          headerStyle: const HeaderStyle(formatButtonVisible: true, titleCentered: true),
-                        ),
-                      ),
-                      
-                      const SizedBox(height: 30),
-                      Text(t('recent'), style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 18)),
-                      const SizedBox(height: 10),
-                    ]),
-                  ),
-                ),
-
-                // LOG LIST
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final log = logs[index];
-                        final activityType = log['type'].toString();
-                        final activityColor = _getActivityColor(activityType);
-                        
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 10, offset: const Offset(0, 4))],
-                          ),
-                          child: ListTile(
-                            onTap: () => _showEditLogSheet(context, log),
-                            leading: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: activityColor.withAlpha(25),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(_getActivityIcon(activityType),
-                                color: activityColor, size: 22),
-                            ),
-                            title: Text(activityType, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text("${DateFormat.MMMd().format(DateTime.parse(log['activity_date']).toLocal())} • ${log['duration']} mins"),
-                                if ((log['notes'] ?? '').toString().isNotEmpty)
-                                  Text(log['notes'].toString(), style: TextStyle(color: Colors.grey[500], fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ],
-                            ),
-                            trailing: IconButton(
-                              icon: Icon(Icons.delete_outline, color: Colors.grey[400]),
-                              onPressed: () async {
-                                final confirmed = await showDialog<bool>(
-                                  context: context,
-                                  builder: (c) => AlertDialog(
-                                    title: Text(t('delete_confirm_title')),
-                                    content: Text(t('delete_confirm_body')),
-                                    actions: [
-                                      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
-                                      TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('delete'), style: const TextStyle(color: Colors.red))),
-                                    ],
-                                  ),
-                                );
-                                if (confirmed == true) {
-                                  try {
-                                    await Supabase.instance.client.from('activity_logs').delete().match({'id': log['id']});
-                                    setState(() => _deletedIds.add(log['id']));
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('error_delete'))));
-                                    }
-                                  }
-                                }
-                              },
-                            ),
-                          ),
-                        );
-                      },
-                      childCount: logs.length,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          floatingActionButton: ClipRRect(
-            borderRadius: BorderRadius.circular(30),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: FloatingActionButton.extended(
-                onPressed: () => _showSmartLogSheet(context, historicalTags),
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                elevation: 0,
-                label: Text(
-                  t('log_btn'),
-                  style: const TextStyle(color: Color(0xFF2D3436), fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                icon: const Icon(Icons.add, color: Color.fromARGB(255, 45, 52, 54)),
-              ),
-            ),
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+  /// (Re)loads the logs and listens for live changes. Logs already on screen
+  /// stay there while this runs, and if it fails.
+  void _subscribeToLogs() {
+    _retryTimer?.cancel();
+    _logSubscription?.cancel();
+    _realtimeFailed = false;
+    _logSubscription = Supabase.instance.client
+        .from('activity_logs')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', _userId)
+        .order('activity_date', ascending: false)
+        .listen(
+          (logs) {
+            setState(() {
+              _logs = logs;
+              _loadFailed = false;
+              _retryCount = 0;
+            });
+            _cacheLogs(logs);
+          },
+          // Live updates failed. Supabase rejoins by itself, and a failed load
+          // also closes the stream, which is handled in onDone.
+          onError: (Object _) => _realtimeFailed = true,
+          onDone: _scheduleRetry,
         );
-      },
+  }
+
+  void _scheduleRetry() {
+    if (!mounted) return;
+    setState(() => _loadFailed = true);
+    final seconds = math.min(30, 2 << math.min(_retryCount++, 4)); // 2, 4, 8, 16, 30...
+    _retryTimer?.cancel();
+    _retryTimer = Timer(Duration(seconds: seconds), _subscribeToLogs);
+  }
+
+  void _retryNow() {
+    setState(() => _loadFailed = false);
+    _subscribeToLogs();
+  }
+
+  /// Without live updates a saved change would not show up, so reload instead.
+  void _reloadIfNotLive() {
+    if (mounted && _realtimeFailed) _subscribeToLogs();
+  }
+
+  /// Adds today's log in one tap, with an undo in case the tap was a mistake.
+  Future<void> _quickLog(String type, int duration) async {
+    if (_quickLogging) return;
+    setState(() => _quickLogging = true);
+    final table = Supabase.instance.client.from('activity_logs');
+    try {
+      final saved = await table.insert({
+        'activity_date': dayKey(DateTime.now()),
+        'type': type,
+        'duration': duration,
+        'user_id': _userId,
+      }).select('id').single();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text('${t('logged')}: ${_activitySummary(type, duration)}'),
+          duration: const Duration(seconds: 5),
+          persist: false,
+          action: SnackBarAction(label: t('undo'), onPressed: () => _deleteLog(saved['id'])),
+        ));
+      _reloadIfNotLive();
+    } catch (e) {
+      if (mounted) _showInfoDialog(t('error_title'), t('error_save'));
+    } finally {
+      if (mounted) setState(() => _quickLogging = false);
+    }
+  }
+
+  Future<bool> _deleteLog(dynamic id) async {
+    try {
+      await Supabase.instance.client.from('activity_logs').delete().match({'id': id});
+      if (mounted) setState(() => _deletedIds.add(id));
+      return true;
+    } catch (e) {
+      if (mounted) _showInfoDialog(t('error_title'), t('error_delete'));
+      return false;
+    }
+  }
+
+  Future<bool> _confirmAndDelete(dynamic id) async {
+    final confirmed = await _confirm(t('delete_confirm_title'), t('delete_confirm_body'), t('delete'));
+    return confirmed && await _deleteLog(id);
+  }
+
+  Future<void> _signOut() async {
+    if (!await _confirm(t('sign_out'), t('sign_out_body'), t('sign_out'))) return;
+    final prefs = await SharedPreferences.getInstance();
+    await _logSubscription?.cancel(); // So no late update refills the cache.
+    await prefs.remove(_cacheKey);
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {
+      // Offline: this device is signed out even if the server wasn't told.
+    }
+  }
+
+  // ---------------------------------------------------------
+  // 💬 DIALOGS (these appear above bottom sheets, unlike snack bars)
+  // ---------------------------------------------------------
+  Future<bool> _confirm(String title, String message, String action) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(action, style: const TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  void _showInfoDialog(String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        content: Text(message),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(t('ok')))],
+      ),
     );
   }
 
+  Future<String?> _askForText({
+    required String title,
+    required String hint,
+    required String action,
+    String initial = '',
+    TextInputType? keyboardType,
+  }) {
+    var text = initial;
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextFormField(
+          initialValue: initial,
+          autofocus: true,
+          keyboardType: keyboardType,
+          decoration: InputDecoration(hintText: hint),
+          onChanged: (value) => text = value,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(c, text.trim()), child: Text(action)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editGoal() async {
+    final text = await _askForText(
+      title: t('goal_title'),
+      hint: t('goal_hint'),
+      action: t('ok'),
+      initial: _weeklyGoal > 0 ? '$_weeklyGoal' : '',
+      keyboardType: TextInputType.number,
+    );
+    if (text == null || !mounted) return;
+    setState(() => _weeklyGoal = math.max(0, int.tryParse(text) ?? 0));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('weekly_goal', _weeklyGoal);
+  }
+
+  Future<void> _addTag() async {
+    final tag = await _askForText(title: t('add_tag_title'), hint: t('enter_tag'), action: t('add'));
+    if (tag == null || tag.isEmpty || !mounted) return;
+    setState(() {
+      _hiddenTags.remove(tag);
+      if (!_activityTags.contains(tag)) _activityTags = [..._activityTags, tag];
+    });
+    await _saveTags();
+  }
+
+  Future<bool> _removeTag(String tag) async {
+    if (!await _confirm(t('delete_tag_title'), t('delete_tag_body'), t('delete')) || !mounted) return false;
+    setState(() {
+      _activityTags = _activityTags.where((other) => other != tag).toList();
+      _hiddenTags.add(tag);
+    });
+    await _saveTags();
+    return true;
+  }
+
   // ---------------------------------------------------------
-  // 🧠 SMART METRIC CALCULATIONS
+  // 🖼️ MAIN SCREEN
   // ---------------------------------------------------------
-  Map<String, dynamic> _calculateSmartMetrics(List<Map<String, dynamic>> logs) {
-    // 1. STREAK DEPTH
-    String toDateStr(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  @override
+  Widget build(BuildContext context) {
+    Localizations.localeOf(context); // Rebuild when the language changes.
+    final loadedLogs = _logs;
+    if (loadedLogs == null) return _buildLoadingScreen();
 
-    final logDateStrings = logs
-        .map((log) => toDateStr(DateTime.parse(log['activity_date'] as String).toLocal()))
-        .toSet();
-
-    int currentStreak = 0;
-    if (logDateStrings.isNotEmpty) {
-      DateTime today = DateTime.now();
-      DateTime currentDate = DateTime(today.year, today.month, today.day);
-
-      // A streak is valid if there's a log today or yesterday.
-      // If no log today, we check if the streak ended yesterday.
-      if (!logDateStrings.contains(toDateStr(currentDate))) {
-        final prev = currentDate.subtract(const Duration(days: 1));
-        currentDate = DateTime(prev.year, prev.month, prev.day);
-      }
-
-      // Now, count backwards from the last active day.
-      while (logDateStrings.contains(toDateStr(currentDate))) {
-        currentStreak++;
-        final prev = currentDate.subtract(const Duration(days: 1));
-        currentDate = DateTime(prev.year, prev.month, prev.day);
-      }
+    final logs = loadedLogs.where((e) => !_deletedIds.contains(e['id'])).toList();
+    if (logs.length != _lastLogCount) {
+      _lastLogCount = logs.length;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _chartController.forward(from: 0);
+      });
     }
-    
-    // 2. HABIT STACKING
-    // Count distinct days that appear more than once
-    Map<String, int> dailyFreq = {};
-    for (var log in logs) {
-      String d = DateTime.parse(log['activity_date'] as String).toLocal().toIso8601String().split('T')[0];
-      dailyFreq[d] = (dailyFreq[d] ?? 0) + 1;
+
+    final logsByDay = <String, List<Map<String, dynamic>>>{};
+    for (final log in logs) {
+      logsByDay.putIfAbsent(dayKey(logDay(log)), () => []).add(log);
     }
-    int stacks = legacyStackCount + dailyFreq.values.where((c) => c > 1).length;
+    final selectedDay = _selectedDay;
+    final visibleLogs = selectedDay == null ? logs : logsByDay[dayKey(selectedDay)] ?? [];
+    final runs = currentRuns(logs.map(logDay), DateTime.now());
+    final stacks = legacyStackCount + logsByDay.values.where((day) => day.length > 1).length;
 
-    int daily = legacyStreakDays + currentStreak;
-
-    return {
-      'streak_daily': daily,
-      'streak_weekly': (daily / 7).ceil(),
-      'streak_monthly': (daily / 30).ceil(),
-      'stacks': stacks,
-    };
+    return Scaffold(
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: _buildHeader()),
+            if (_loadFailed) SliverToBoxAdapter(child: _buildRefreshFailedBanner()),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  if (logs.isNotEmpty) _buildQuickLog(logs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildStreakCard(t('daily'), Icons.local_fire_department, Colors.orange,
+                            legacyStreakDays, runs.daily, t('days')),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildStreakCard(t('weekly'), Icons.calendar_view_week, Colors.deepOrange,
+                            legacyStreakDays ~/ 7, runs.weekly, t('weeks')),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildStreakCard(t('monthly'), Icons.calendar_month, Colors.red,
+                            legacyStreakDays ~/ 30, runs.monthly, t('months')),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildSmartCard(
+                          title: t('stacking'),
+                          icon: Icons.layers,
+                          iconColor: Colors.pinkAccent,
+                          description: t('stacking_desc'),
+                          value: '$stacks',
+                          caption: t('double_sessions'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildGoalCard(logs),
+                  const SizedBox(height: 12),
+                  _buildActivityChart(logs),
+                  const SizedBox(height: 12),
+                  _buildCalendar(logsByDay),
+                  const SizedBox(height: 30),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          selectedDay == null ? t('recent') : DateFormat.yMMMMd().format(selectedDay),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 18),
+                        ),
+                      ),
+                      if (selectedDay != null)
+                        TextButton(
+                          onPressed: () => setState(() => _selectedDay = null),
+                          child: Text(t('show_all')),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (visibleLogs.isEmpty)
+                    Text(
+                      t(selectedDay == null ? 'no_logs' : 'no_logs_day'),
+                      style: TextStyle(color: Colors.grey[600]),
+                    ),
+                ]),
+              ),
+            ),
+            SliverPadding(
+              // Bottom space keeps the last log clear of the floating button.
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _buildLogTile(visibleLogs[index]),
+                  childCount: visibleLogs.length,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: FloatingActionButton.extended(
+            onPressed: () => _showLogSheet(historicalTags: logs.map((e) => e['type'].toString()).toSet()),
+            backgroundColor: Colors.white.withValues(alpha: 0.2),
+            elevation: 0,
+            label: Text(
+              t('log_btn'),
+              style: const TextStyle(color: Color(0xFF2D3436), fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            icon: const Icon(Icons.add, color: Color(0xFF2D3436)),
+          ),
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+    );
   }
 
   // ---------------------------------------------------------
   // 🎨 UI BUILDERS
   // ---------------------------------------------------------
+  Widget _buildLoadingScreen() {
+    return Scaffold(
+      body: Center(
+        child: !_loadFailed
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.cloud_off, size: 40, color: Colors.grey[500]),
+                    const SizedBox(height: 16),
+                    Text(t('error_load'), textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(onPressed: _retryNow, child: Text(t('retry'))),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildRefreshFailedBanner() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.only(left: 16, right: 4),
+      decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off, size: 18),
+          const SizedBox(width: 12),
+          Expanded(child: Text(t('error_refresh'), style: const TextStyle(fontSize: 13))),
+          TextButton(onPressed: _retryNow, child: Text(t('retry'))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    final hour = DateTime.now().hour;
+    final greeting = hour >= 5 && hour < 12
+        ? 'good_morning'
+        : hour >= 12 && hour < 18
+            ? 'good_afternoon'
+            : 'good_evening';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t(greeting), style: GoogleFonts.inter(color: Colors.grey[500], fontSize: 14)),
+                Text(t('fitness_hq'), style: GoogleFonts.inter(color: const Color(0xFF2D3436), fontWeight: FontWeight.w800, fontSize: 28)),
+              ],
+            ),
+          ),
+          const LanguageButton(),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _signOut,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Icon(Icons.logout, size: 16, color: const Color(0xFF2D3436), semanticLabel: t('sign_out')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One-tap repeats of the most recent distinct activities.
+  Widget _buildQuickLog(List<Map<String, dynamic>> logs) {
+    final recent = logs.map((log) => (log['type'].toString(), logMinutes(log))).toSet().take(4);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t('log_again'), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600])),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (type, duration) in recent)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      avatar: Icon(_getActivityIcon(type), size: 18, color: _getActivityColor(type)),
+                      label: Text(_activitySummary(type, duration)),
+                      backgroundColor: Colors.white,
+                      onPressed: _quickLogging ? null : () => _quickLog(type, duration),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStreakCard(String title, IconData icon, Color color, int legacy, int run, String unit) {
+    return _buildSmartCard(
+      title: title,
+      icon: icon,
+      iconColor: color,
+      description: t('streak_desc'),
+      value: '${legacy + run} $unit',
+      caption: '${t('current_run')}: $run',
+    );
+  }
+
   Widget _buildSmartCard({
-  required String title, 
-  required IconData icon, 
-  required Color iconColor, 
-  required Widget content, 
-  String? description // This must be here
-}) {
-  return Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24),
-      boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 20, offset: const Offset(0, 8))]),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(children: [Icon(icon, size: 18, color: iconColor), const SizedBox(width: 8), Text(title, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[400]))]),
-            if (description != null) // Only shows 'i' if description is provided
+    required String title,
+    required IconData icon,
+    required Color iconColor,
+    required String description,
+    required String value,
+    required String caption,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: iconColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600]),
+                ),
+              ),
               IconButton(
                 constraints: const BoxConstraints(),
                 padding: EdgeInsets.zero,
                 icon: const Icon(Icons.info_outline, size: 14, color: Colors.grey),
                 onPressed: () => _showInfoDialog(title, description),
               ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        content,
-      ],
-    ),
-  );
-}
-
-  void _showInfoDialog(String title, String message) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("OK")),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
+          ),
+          Text(caption, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey[600])),
         ],
       ),
     );
   }
 
-  // ---------------------------------------------------------
-  // 📝 NEW: TAG-BASED ADD LOG SHEET
-  // ---------------------------------------------------------
-  void _showSmartLogSheet(BuildContext context, Set<String> historicalTags) {
-    String selectedTag = "";
-    int selectedDuration = 0;
-    final customDurationCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    DateTime selectedDate = _selectedDay ?? DateTime.now();
+  Widget _buildGoalCard(List<Map<String, dynamic>> logs) {
+    final weekStart = startOfWeek(DateTime.now());
+    final minutes = logs.where((log) => !logDay(log).isBefore(weekStart)).fold(0, (sum, log) => sum + logMinutes(log));
+    final reached = _weeklyGoal > 0 && minutes >= _weeklyGoal;
+    return GestureDetector(
+      onTap: _editGoal,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: _cardDecoration,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.flag, size: 18, color: Colors.green),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(t('goal_title'), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600])),
+                ),
+                Text(
+                  _weeklyGoal > 0 ? '$minutes / $_weeklyGoal ${t('mins')}' : t('goal_set'),
+                  style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.edit, size: 14, color: Colors.grey),
+              ],
+            ),
+            if (_weeklyGoal > 0) ...[
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: math.min(1, minutes / _weeklyGoal),
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(4),
+                color: Colors.green,
+                backgroundColor: const Color(0xFFF0F2F5),
+              ),
+            ],
+            if (reached) ...[
+              const SizedBox(height: 8),
+              Text(t('goal_done'), style: GoogleFonts.inter(fontSize: 12, color: Colors.green.shade800)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
-    showModalBottomSheet(
+  Widget _buildActivityChart(List<Map<String, dynamic>> logs) {
+    final trend = buildTrend(logs, _trendRange, DateTime.now());
+    return Container(
+      height: 270,
+      padding: const EdgeInsets.all(20),
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t('trend_${_trendRange.name}'), style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.grey[800])),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<TrendRange>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                for (final range in TrendRange.values)
+                  ButtonSegment(value: range, label: Text(t('range_${range.name}'))),
+              ],
+              selected: {_trendRange},
+              onSelectionChanged: (selection) {
+                setState(() => _trendRange = selection.first);
+                _chartController.forward(from: 0);
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: AnimatedBuilder(
+              animation: _chartAnimation,
+              builder: (context, child) => CustomPaint(
+                painter: BarChartPainter(trend.totals, trend.labels, animationValue: _chartAnimation.value),
+                size: Size.infinite,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCalendar(Map<String, List<Map<String, dynamic>>> logsByDay) {
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+      padding: const EdgeInsets.all(12),
+      child: TableCalendar<Map<String, dynamic>>(
+        locale: isTurkish.value ? 'tr' : 'en',
+        firstDay: DateTime.utc(2020, 1, 1),
+        lastDay: DateTime.now(), // Future days can't be selected
+        focusedDay: _focusedDay,
+        startingDayOfWeek: StartingDayOfWeek.monday, // Matches weekly streak and goal
+        selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+        onDaySelected: (selectedDay, focusedDay) {
+          setState(() {
+            // Tapping the selected day again shows all logs.
+            _selectedDay = isSameDay(_selectedDay, selectedDay) ? null : selectedDay;
+            _focusedDay = focusedDay;
+          });
+        },
+        onPageChanged: (focusedDay) => _focusedDay = focusedDay,
+        calendarFormat: _calendarFormat,
+        availableCalendarFormats: {
+          CalendarFormat.month: t('format_month'),
+          CalendarFormat.twoWeeks: t('format_two_weeks'),
+          CalendarFormat.week: t('format_week'),
+        },
+        onFormatChanged: (format) => setState(() => _calendarFormat = format),
+        calendarStyle: const CalendarStyle(
+          todayDecoration: BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+          selectedDecoration: BoxDecoration(color: Colors.blueAccent, shape: BoxShape.circle),
+        ),
+        calendarBuilders: CalendarBuilders(
+          markerBuilder: (context, day, events) {
+            if (events.isEmpty) return null;
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final log in events.take(4))
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(color: _getActivityColor(log['type'].toString()), shape: BoxShape.circle),
+                  ),
+              ],
+            );
+          },
+        ),
+        eventLoader: (day) => logsByDay[dayKey(day)] ?? [],
+        headerStyle: const HeaderStyle(formatButtonVisible: true, titleCentered: true),
+      ),
+    );
+  }
+
+  Widget _buildLogTile(Map<String, dynamic> log) {
+    final type = log['type'].toString();
+    final color = _getActivityColor(type);
+    final minutes = logMinutes(log);
+    final notes = (log['notes'] ?? '').toString();
+    final date = DateFormat.MMMd().format(logDay(log));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      child: ListTile(
+        onTap: () => _showLogSheet(log: log),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: color.withAlpha(25), borderRadius: BorderRadius.circular(12)),
+          child: Icon(_getActivityIcon(type), color: color, size: 22),
+        ),
+        title: Text(type, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(minutes > 0 ? '$date • $minutes ${t('mins')}' : date),
+            if (notes.isNotEmpty)
+              Text(notes, style: TextStyle(color: Colors.grey[500], fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
+        trailing: IconButton(
+          tooltip: t('delete'),
+          icon: Icon(Icons.delete_outline, color: Colors.grey[400]),
+          onPressed: () => _confirmAndDelete(log['id']),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------
+  // 📝 ADD / EDIT LOG SHEET
+  // ---------------------------------------------------------
+
+  /// Adds a new log, or edits [log] when given.
+  void _showLogSheet({Map<String, dynamic>? log, Set<String> historicalTags = const {}}) {
+    const presets = [30, 45, 60, 90];
+    final originalDate = log == null ? null : logDay(log);
+
+    String selectedTag = log?['type'].toString() ?? '';
+    int selectedDuration = log == null ? 0 : logMinutes(log);
+    DateTime selectedDate = originalDate ?? _selectedDay ?? DateTime.now();
+    bool saving = false;
+    final customDurationCtrl = TextEditingController(
+      text: selectedDuration == 0 || presets.contains(selectedDuration) ? '' : '$selectedDuration',
+    );
+    final notesCtrl = TextEditingController(text: (log?['notes'] ?? '').toString());
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            final displayTags = {..._activityTags, ...historicalTags}.toList();
-            
-            return DraggableScrollableSheet(
-              expand: false,
-              initialChildSize: 0.85,
-              minChildSize: 0.5,
-              maxChildSize: 0.95,
-              builder: (context, scrollController) => SingleChildScrollView(
-                controller: scrollController,
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 32,
-                  left: 24, right: 24, top: 20,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final displayTags = {
+            ..._activityTags,
+            ...historicalTags.difference(_hiddenTags),
+            if (log != null) log['type'].toString(),
+          };
+          final canSave = !saving && selectedTag.isNotEmpty && (selectedDuration > 0 || isRestActivity(selectedTag));
+
+          Future<void> save() async {
+            if (saving) return;
+            setModalState(() => saving = true);
+            final notes = notesCtrl.text.trim();
+            final values = {
+              'activity_date': dayKey(selectedDate),
+              'type': selectedTag,
+              'duration': selectedDuration,
+              'notes': notes.isEmpty ? null : notes,
+            };
+            final table = Supabase.instance.client.from('activity_logs');
+            try {
+              if (log == null) {
+                await table.insert({...values, 'user_id': _userId});
+              } else {
+                await table.update(values).match({'id': log['id']});
+              }
+              if (context.mounted) Navigator.pop(context);
+            } catch (e) {
+              if (!context.mounted) return;
+              setModalState(() => saving = false);
+              _showInfoDialog(t('error_title'), t('error_save'));
+            }
+          }
+
+          Widget saveButton(Widget label) => ElevatedButton(
+                onPressed: canSave ? save : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2D3436),
+                  disabledBackgroundColor: Colors.grey.shade300,
+                  minimumSize: const Size(double.infinity, 56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                child: saving
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : label,
+              );
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.85,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            builder: (context, scrollController) => SingleChildScrollView(
+              controller: scrollController,
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom + 32,
+                left: 24,
+                right: 24,
+                top: 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(10)))),
                   const SizedBox(height: 16),
-
-                  // SAVE BUTTON (top)
-                  ElevatedButton(
-                    onPressed: (selectedTag.isEmpty || selectedDuration == 0) ? null : () async {
-                      try {
-                        await Supabase.instance.client.from('activity_logs').insert({
-                          'activity_date': selectedDate.toIso8601String(),
-                          'type': selectedTag,
-                          'duration': selectedDuration,
-                          'user_id': Supabase.instance.client.auth.currentUser!.id,
-                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
-                        });
-                        if (context.mounted) Navigator.pop(context);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('error_save'))));
-                        }
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2D3436),
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
-                    ),
-                    child: const Text('🪵', style: TextStyle(fontSize: 22)),
-                  ),
+                  if (log == null)
+                    saveButton(const Text('🪵', style: TextStyle(fontSize: 22)))
+                  else
+                    Text(t('edit_log'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 24),
 
-                  // 0. DATE PICKER
-                  Text(t('date_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
+                  // DATE
+                  _sheetLabel(t('date_label')),
                   GestureDetector(
                     onTap: () async {
                       final picked = await showDatePicker(
                         context: context,
                         initialDate: selectedDate,
                         firstDate: DateTime(2020),
-                        lastDate: DateTime.now(),
+                        // Logs already dated in the future must stay editable.
+                        lastDate: selectedDate.isAfter(DateTime.now()) ? selectedDate : DateTime.now(),
                       );
-                      if (picked != null) setModalState(() => selectedDate = picked);
+                      if (picked != null && context.mounted) setModalState(() => selectedDate = picked);
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0F2F5),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: BoxDecoration(color: const Color(0xFFF0F2F5), borderRadius: BorderRadius.circular(12)),
                       child: Row(
                         children: [
                           const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
@@ -935,331 +1697,132 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 24),
 
-                  // 1. ACTIVITY TAGS
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text(t('activity_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline, color: Colors.blue),
-                      onPressed: () {
-                         TextEditingController newTagCtrl = TextEditingController();
-                         showDialog(context: context, builder: (c) => AlertDialog(
-                           title: Text(t('add_tag_title')),
-                           content: TextField(controller: newTagCtrl, decoration: InputDecoration(hintText: t('enter_tag'))),
-                           actions: [
-                             TextButton(onPressed: () => Navigator.pop(c), child: Text(t('cancel'))),
-                             TextButton(onPressed: () {
-                               if (newTagCtrl.text.isNotEmpty) {
-                                 setState(() => _activityTags.add(newTagCtrl.text));
-                                 _saveTags();
-                                 setModalState(() {});
-                                 Navigator.pop(c);
-                               }
-                             }, child: Text(t('add'))),
-                           ],
-                         ));
-                      },
-                    )
-                  ]),
-                  const SizedBox(height: 10),
+                  // ACTIVITY TAGS
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _sheetLabel(t('activity_label')),
+                      if (log == null)
+                        IconButton(
+                          tooltip: t('add_tag_title'),
+                          icon: const Icon(Icons.add_circle_outline, color: Colors.blue),
+                          onPressed: () async {
+                            await _addTag();
+                            if (context.mounted) setModalState(() {});
+                          },
+                        ),
+                    ],
+                  ),
                   Wrap(
-                    spacing: 8, runSpacing: 8,
-                    children: displayTags.map((tag) {
-                      final isSelected = selectedTag == tag;
-                      final tagColor = _getActivityColor(tag);
-                      return InputChip(
-                        label: Text(tag),
-                        selected: isSelected,
-                        showCheckmark: false,
-                        selectedColor: tagColor,
-                        labelStyle: TextStyle(color: isSelected ? Colors.white : Colors.black),
-                        onSelected: (bool selected) {
-                          setModalState(() => selectedTag = selected ? tag : "");
-                        },
-                        deleteIcon: const Icon(Icons.close, size: 16),
-                        deleteIconColor: isSelected ? Colors.white70 : Colors.grey,
-                        onDeleted: () {
-                          showDialog(
-                            context: context,
-                            builder: (dialogContext) => AlertDialog(
-                              title: Text(t('delete_tag_title')),
-                              content: Text(t('delete_tag_body')),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(dialogContext),
-                                  child: Text(t('cancel')),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() => _activityTags.remove(tag));
-                                    _saveTags();
-                                    setModalState(() {});
-                                    Navigator.pop(dialogContext);
-                                  },
-                                  child: Text(t('delete'), style: const TextStyle(color: Colors.red)),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      );
-                    }).toList(),
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final tag in displayTags)
+                        InputChip(
+                          label: Text(tag),
+                          selected: selectedTag == tag,
+                          showCheckmark: false,
+                          selectedColor: _getActivityColor(tag),
+                          labelStyle: TextStyle(color: selectedTag == tag ? Colors.white : Colors.black),
+                          onSelected: (selected) => setModalState(() => selectedTag = selected || log != null ? tag : ''),
+                          deleteIcon: const Icon(Icons.close, size: 16),
+                          deleteIconColor: selectedTag == tag ? Colors.white70 : Colors.grey,
+                          onDeleted: log != null
+                              ? null
+                              : () async {
+                                  if (await _removeTag(tag) && context.mounted) {
+                                    setModalState(() {
+                                      if (selectedTag == tag) selectedTag = '';
+                                    });
+                                  }
+                                },
+                        ),
+                    ],
                   ),
-                  if (selectedTag.toLowerCase().contains('rest'))
-                    Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('tip_shield'), style: const TextStyle(color: Colors.green, fontSize: 12, fontStyle: FontStyle.italic))),
-
-                  const SizedBox(height: 24),
-
-                  // 2. DURATION
-                  Text(t('duration_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 12,
-                    children: [30, 45, 60, 90].map((min) {
-                      return ChoiceChip(
-                        label: Text("$min min"),
-                        selected: selectedDuration == min,
-                        onSelected: (s) {
-                          setModalState(() {
-                            selectedDuration = s ? min : 0;
-                            customDurationCtrl.clear();
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: customDurationCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      hintText: t('custom_min'),
-                      filled: true, fillColor: const Color(0xFFF0F2F5),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                  if (isRestActivity(selectedTag))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(t('tip_shield'), style: TextStyle(color: Colors.green.shade800, fontSize: 12, fontStyle: FontStyle.italic)),
                     ),
-                    onChanged: (val) {
-                      setModalState(() => selectedDuration = int.tryParse(val) ?? 0);
-                    },
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // 3. NOTES
-                  Text(t('notes_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: notesCtrl,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      hintText: t('notes_hint'),
-                      filled: true, fillColor: const Color(0xFFF0F2F5),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // SAVE BUTTON
-                  ElevatedButton(
-                    onPressed: (selectedTag.isEmpty || selectedDuration == 0) ? null : () async {
-                      try {
-                        await Supabase.instance.client.from('activity_logs').insert({
-                          'activity_date': selectedDate.toIso8601String(),
-                          'type': selectedTag,
-                          'duration': selectedDuration,
-                          'user_id': Supabase.instance.client.auth.currentUser!.id,
-                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
-                        });
-                        if (context.mounted) Navigator.pop(context);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('error_save'))));
-                        }
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2D3436),
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      minimumSize: const Size(double.infinity, 56), 
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
-                    ),
-                    child: Text(t('save'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ), // End of Column
-              ), // End of SingleChildScrollView
-            ); // End of DraggableScrollableSheet
-          },
-        );
-      },
-    );
-  } // This closes _showSmartLogSheet correctly
-
-  // ---------------------------------------------------------
-  // ✏️ EDIT LOG SHEET
-  // ---------------------------------------------------------
-  void _showEditLogSheet(BuildContext context, Map<String, dynamic> log) {
-    final existingDurations = [30, 45, 60, 90];
-    final initialDuration = log['duration'] as int? ?? 0;
-    final hasPreset = existingDurations.contains(initialDuration);
-
-    String selectedTag = log['type'].toString();
-    int selectedDuration = initialDuration;
-    final customDurationCtrl = TextEditingController(text: hasPreset ? '' : initialDuration.toString());
-    final notesCtrl = TextEditingController(text: (log['notes'] ?? '').toString());
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            final displayTags = {..._activityTags, selectedTag}.toList();
-
-            return DraggableScrollableSheet(
-              expand: false,
-              initialChildSize: 0.85,
-              minChildSize: 0.5,
-              maxChildSize: 0.95,
-              builder: (context, scrollController) => SingleChildScrollView(
-                controller: scrollController,
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom + 32,
-                  left: 24, right: 24, top: 20,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(10)))),
-                  const SizedBox(height: 16),
-                  Text(t('edit_log'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 20),
-
-                  // ACTIVITY TYPE
-                  Text(t('activity_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8, runSpacing: 8,
-                    children: displayTags.map((tag) {
-                      final isSelected = selectedTag == tag;
-                      final tagColor = _getActivityColor(tag);
-                      return InputChip(
-                        label: Text(tag),
-                        selected: isSelected,
-                        showCheckmark: false,
-                        selectedColor: tagColor,
-                        labelStyle: TextStyle(color: isSelected ? Colors.white : Colors.black),
-                        onSelected: (_) => setModalState(() => selectedTag = tag),
-                      );
-                    }).toList(),
-                  ),
                   const SizedBox(height: 24),
 
                   // DURATION
-                  Text(t('duration_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
+                  _sheetLabel(t('duration_label')),
                   Wrap(
                     spacing: 12,
-                    children: existingDurations.map((min) {
-                      return ChoiceChip(
-                        label: Text("$min min"),
-                        selected: selectedDuration == min,
-                        onSelected: (s) {
-                          setModalState(() {
-                            selectedDuration = s ? min : 0;
+                    children: [
+                      for (final minutes in presets)
+                        ChoiceChip(
+                          label: Text('$minutes ${t('min')}'),
+                          selected: selectedDuration == minutes,
+                          onSelected: (selected) => setModalState(() {
+                            selectedDuration = selected ? minutes : 0;
                             customDurationCtrl.clear();
-                          });
-                        },
-                      );
-                    }).toList(),
+                          }),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: customDurationCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      hintText: t('custom_min'),
-                      filled: true, fillColor: const Color(0xFFF0F2F5),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
+                    decoration: _sheetInputDecoration(t('custom_min')),
                     onChanged: (val) => setModalState(() => selectedDuration = int.tryParse(val) ?? 0),
                   ),
                   const SizedBox(height: 24),
 
                   // NOTES
-                  Text(t('notes_label'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: notesCtrl,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      hintText: t('notes_hint'),
-                      filled: true, fillColor: const Color(0xFFF0F2F5),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                  ),
+                  _sheetLabel(t('notes_label')),
+                  TextField(controller: notesCtrl, maxLines: 3, decoration: _sheetInputDecoration(t('notes_hint'))),
                   const SizedBox(height: 30),
 
-                  // SAVE CHANGES BUTTON
-                  ElevatedButton(
-                    onPressed: (selectedTag.isEmpty || selectedDuration == 0) ? null : () async {
-                      try {
-                        await Supabase.instance.client.from('activity_logs').update({
-                          'type': selectedTag,
-                          'duration': selectedDuration,
-                          'notes': notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
-                        }).match({'id': log['id']});
-                        if (context.mounted) Navigator.pop(context);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('error_save'))));
-                        }
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2D3436),
-                      disabledBackgroundColor: Colors.grey.shade300,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  saveButton(Text(
+                    t(log == null ? 'save' : 'update'),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  )),
+                  if (log != null) ...[
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              if (await _confirmAndDelete(log['id']) && context.mounted) Navigator.pop(context);
+                            },
+                      style: TextButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+                      child: Text(t('delete'), style: const TextStyle(color: Colors.red)),
                     ),
-                    child: Text(t('update'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // DELETE BUTTON
-                  TextButton(
-                    onPressed: () async {
-                      try {
-                        await Supabase.instance.client.from('activity_logs').delete().match({'id': log['id']});
-                        setState(() => _deletedIds.add(log['id']));
-                        if (context.mounted) Navigator.pop(context);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('error_delete'))));
-                        }
-                      }
-                    },
-                    style: TextButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
-                    child: Text(t('delete'), style: const TextStyle(color: Colors.red)),
-                  ),
-                  const SizedBox(height: 24),
+                  ],
                 ],
-              ), // End of Column
-              ), // End of SingleChildScrollView
-            ); // End of DraggableScrollableSheet
-          },
-        );
-      },
-    );
+              ),
+            ),
+          );
+        },
+      ),
+    ).whenComplete(_reloadIfNotLive);
   }
 
   // --- HELPER METHODS ---
+  static final BoxDecoration _cardDecoration = BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(24),
+    boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 20, offset: const Offset(0, 8))],
+  );
+
+  Widget _sheetLabel(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      );
+
+  InputDecoration _sheetInputDecoration(String hint) => InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: const Color(0xFFF0F2F5),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      );
+
+  String _activitySummary(String type, int minutes) => minutes > 0 ? '$type • $minutes ${t('min')}' : type;
+
   IconData _getActivityIcon(String type) {
     final t = type.toLowerCase();
     if (t.contains('yoga')) { return Icons.self_improvement; }
@@ -1267,7 +1830,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     if (t.contains('run') || t.contains('hiit')) { return Icons.directions_run; }
     if (t.contains('weight') || t.contains('gym') || t.contains('pilates')) { return Icons.fitness_center; }
     if (t.contains('swim')) { return Icons.pool; }
-    if (t.contains('rest')) { return Icons.shield; }
+    if (isRestActivity(type)) { return Icons.shield; }
     return Icons.sports_score;
   }
 
@@ -1278,55 +1841,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     if (t.contains('run') || t.contains('hiit')) return Colors.orange;
     if (t.contains('weight') || t.contains('gym') || t.contains('pilates')) return Colors.indigo;
     if (t.contains('swim')) return Colors.cyan;
-    if (t.contains('rest')) return Colors.green;
+    if (isRestActivity(type)) return Colors.green;
     return Colors.grey;
-  }
-
-  Widget _buildActivityChart(List<Map<String, dynamic>> logs) {
-    List<int> dailyTotals = List.filled(7, 0);
-    List<String> dayLabels = List.filled(7, '');
-    DateTime now = DateTime.now();
-    DateTime today = DateTime(now.year, now.month, now.day);
-
-    for (int i = 0; i < 7; i++) {
-      DateTime d = today.subtract(Duration(days: 6 - i));
-      dayLabels[i] = DateFormat.E().format(d);
-    }
-
-    for (var log in logs) {
-      DateTime logDate = DateTime.parse(log['activity_date']).toLocal();
-      DateTime date = DateTime(logDate.year, logDate.month, logDate.day);
-      int diff = today.difference(date).inDays;
-      if (diff >= 0 && diff < 7) {
-        dailyTotals[6 - diff] += (log['duration'] as int);
-      }
-    }
-
-    return Container(
-      height: 220,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 20, offset: const Offset(0, 8))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t('weekly_activity'), style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.grey[800])),
-          const SizedBox(height: 20),
-          Expanded(
-            child: AnimatedBuilder(
-              animation: _chartAnimation,
-              builder: (context, child) => CustomPaint(
-                painter: BarChartPainter(dailyTotals, dayLabels, animationValue: _chartAnimation.value),
-                size: Size.infinite,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 } // This closes _DashboardScreenState
 
@@ -1386,6 +1902,7 @@ class BarChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant BarChartPainter oldDelegate) {
     return oldDelegate.animationValue != animationValue ||
-        !listEquals(oldDelegate.values, values);
+        !listEquals(oldDelegate.values, values) ||
+        !listEquals(oldDelegate.labels, labels);
   }
 }

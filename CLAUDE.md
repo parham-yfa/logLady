@@ -28,30 +28,29 @@ flutter build web          # Web
 
 ## Architecture
 
-This is a single-file Flutter app. **All application code lives in `lib/main.dart`** (~786 lines). There are no separate files, screens, models, or services — everything is co-located.
+This is a single-file Flutter app. **All application code lives in `lib/main.dart`**. There are no separate files, screens, models, or services: everything is co-located. Pushing to `main` deploys the web build to GitHub Pages (Flutter version pinned in `.github/workflows/deploy.yml`).
 
 ### Data Layer
-- **Backend**: Supabase (URL and anon key are hardcoded at the top of `main()`).
-- **Table**: `activity_logs` with columns: `id`, `activity_date` (ISO 8601 string), `type` (string), `duration` (int, minutes).
-- Data is fetched via a real-time `stream` directly in the `build()` method of `_DashboardScreenState`, so the UI auto-updates on any DB change.
+- **Backend**: Supabase (URL and anon key are hardcoded in `main()`).
+- **Table**: `activity_logs` with columns: `id`, `user_id`, `activity_date` (a plain `date`, no time), `type` (string), `duration` (int, minutes; 0 for rest days), `notes`.
+- Write dates with `dayKey()`. Never convert to UTC first, which would shift logs to another day.
+- `_subscribeToLogs()` listens to a real-time stream. Failures must never blank the screen: logs stay visible and loading retries with a growing delay.
+- Stored on the device with `shared_preferences`: last seen logs (per user, removed on sign-out), tags, hidden tags, weekly goal, language.
 
 ### Key Classes
-- `LogLadyApp` — root `MaterialApp`, sets up the theme (Inter font, light mode, `Color(0xFF2D3436)` seed).
-- `DashboardScreen` / `_DashboardScreenState` — the only screen. Contains all state, metric calculations, and UI builders.
-- `BarChartPainter` — a `CustomPainter` that draws the animated weekly activity bar chart.
+- `LogLadyApp`: root `MaterialApp`, theme and locale.
+- `AuthGate`: chooses between `AuthScreen`, `NewPasswordScreen` (after a reset link) and `DashboardScreen`.
+- `DashboardScreen` / `_DashboardScreenState`: the main screen. `_showLogSheet()` handles both adding and editing.
+- `BarChartPainter`: draws the animated trend chart.
 
 ### Localization
-The app supports English and Turkish via a simple inline dictionary. The `t(String key)` method on `_DashboardScreenState` looks up the current language (`_isTurkish` bool). All UI strings must go through `t()`. There is no external localization package.
+English and Turkish via the `translations` map and top-level `t(String key)`. All UI strings must go through `t()`; a test checks both languages have the same keys. Screens call `Localizations.localeOf(context)` in `build` so they rebuild on a language change.
 
-### Streak / Metric Logic
-`_calculateSmartMetrics()` computes all dashboard metrics. Critically, it adds **legacy offsets** to the raw DB counts:
-- `legacyStreakDays = 5000` — added to the current consecutive-day streak.
-- `legacyStackCount = 50` — added to the count of multi-activity days.
-
-Weekly and monthly streaks are derived by dividing the daily streak value (including the legacy offset).
+### Streaks
+`currentRuns()` counts consecutive days, Monday-based weeks, and months. The dashboard adds **legacy offsets**: `legacyStreakDays = 5000` (divided by 7 and 30 for weeks and months) and `legacyStackCount = 50` for multi-activity days. The caption under each total shows the current run without the offset.
 
 ### Activity Tags
-Default tags are stored in `_activityTags` (a `List<String>` in state). Users can add/delete tags at runtime, but these changes are **not persisted** — they reset on app restart. Historical tags from Supabase are merged in the bottom sheet UI.
+Users can add and delete tags. Tags found in past logs are offered too, unless deleted (`_hiddenTags`). `_getActivityColor` / `_getActivityIcon` map names by `String.contains()`; rest activities use `isRestActivity()`.
 
-### Shield / Rest logic
-When a "Rest" type activity is logged, a tip message is shown. The `_getActivityColor` / `_getActivityIcon` helpers use `String.contains()` matching (case-insensitive) to map activity names to colors and icons.
+### Web startup
+`web/index.html` shows a splash until Flutter's first frame, with a Reload button if startup fails. `web/sw.js` saves app files for offline use; `web/flutter_bootstrap.js` deliberately leaves out Flutter's own service worker, which would replace it.
