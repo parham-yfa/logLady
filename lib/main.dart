@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -68,6 +69,7 @@ Future<void> main() async {
   await initializeDateFormatting();
   final prefs = await SharedPreferences.getInstance();
   setTurkish(prefs.getBool('is_turkish') ?? false);
+  appThemeMode.value = ThemeMode.values.asNameMap()[prefs.getString('theme_mode')] ?? ThemeMode.system;
   
   await Supabase.initialize(
     httpClient: _TimeoutClient(),
@@ -93,8 +95,8 @@ void setTurkish(bool value) {
   Intl.defaultLocale = value ? 'tr' : 'en';
 }
 
-Future<void> _toggleLanguage() async {
-  setTurkish(!isTurkish.value);
+Future<void> _setLanguage(bool turkish) async {
+  setTurkish(turkish);
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool('is_turkish', isTurkish.value);
 }
@@ -106,7 +108,6 @@ const Map<String, Map<String, String>> translations = {
     'good_evening': 'Good Evening Log Lady,',
     'fitness_hq': 'Logland',
     'stacking': 'Habit Stacking',
-    'recent': 'Recent Logs',
     'log_btn': 'Log Activity',
     'save': 'Save Entry',
     'activity_label': 'Activity Type',
@@ -139,8 +140,6 @@ const Map<String, Map<String, String>> translations = {
     'stacking_desc': 'The total count of days where you performed more than one activity.',
     'delete_tag_title': 'Delete Tag',
     'delete_tag_body': 'Remove this activity tag? Your past logs are kept.',
-    'delete_confirm_title': 'Delete Log',
-    'delete_confirm_body': 'Remove this activity log?',
     'date_label': 'Date',
     'error_title': 'Something went wrong',
     'error_save': 'Failed to save. Please try again.',
@@ -183,6 +182,33 @@ const Map<String, Map<String, String>> translations = {
     'new_password': 'New password',
     'new_password_title': 'Choose a new password.',
     'password_too_short': 'Use at least 6 characters.',
+    'tab_today': 'Today',
+    'tab_insights': 'Insights',
+    'tab_history': 'History',
+    'settings': 'Settings',
+    'language': 'Language',
+    'theme': 'Appearance',
+    'theme_system': 'Auto',
+    'theme_light': 'Light',
+    'theme_dark': 'Dark',
+    'today': 'Today',
+    'yesterday': 'Yesterday',
+    'pick_date': 'Other date',
+    'daily_streak': 'Daily streak',
+    'average': 'Average',
+    'sessions': 'Sessions',
+    'less': 'Less',
+    'more': 'More',
+    'calendar_hint': 'Tap a day to see its logs.',
+    'swipe_hint': 'Tap a log to edit it. Swipe left to delete.',
+    'deleted': 'Deleted',
+    'error_undo': 'Could not restore the log. Check your connection and tap Undo again.',
+    'edit_tags': 'Edit',
+    'done': 'Done',
+    'minus_5': '5 minutes less',
+    'plus_5': '5 minutes more',
+    'welcome_title': 'Welcome to Logland',
+    'welcome_body': 'Log your first activity to start your run. It only takes a few seconds.',
   },
   'tr': {
     'good_morning': 'Log Lady Günaydın,',
@@ -190,7 +216,6 @@ const Map<String, Map<String, String>> translations = {
     'good_evening': 'Log Lady İyi Akşamlar,',
     'fitness_hq': 'Logland',
     'stacking': 'Zincirleme',
-    'recent': 'Son Kayıtlar',
     'log_btn': 'Aktivite Ekle',
     'save': 'Kaydet',
     'activity_label': 'Aktivite Türü',
@@ -223,8 +248,6 @@ const Map<String, Map<String, String>> translations = {
     'stacking_desc': 'Birden fazla aktivite yaptığınız toplam gün sayısı.',
     'delete_tag_title': 'Etiketi Sil',
     'delete_tag_body': 'Bu aktivite etiketi kaldırılsın mı? Geçmiş kayıtlarınız korunur.',
-    'delete_confirm_title': 'Kaydı Sil',
-    'delete_confirm_body': 'Bu aktivite kaydı silinsin mi?',
     'date_label': 'Tarih',
     'error_title': 'Bir sorun oluştu',
     'error_save': 'Kayıt başarısız. Lütfen tekrar deneyin.',
@@ -267,6 +290,33 @@ const Map<String, Map<String, String>> translations = {
     'new_password': 'Yeni şifre',
     'new_password_title': 'Yeni bir şifre seçin.',
     'password_too_short': 'En az 6 karakter kullanın.',
+    'tab_today': 'Bugün',
+    'tab_insights': 'Analiz',
+    'tab_history': 'Geçmiş',
+    'settings': 'Ayarlar',
+    'language': 'Dil',
+    'theme': 'Görünüm',
+    'theme_system': 'Otomatik',
+    'theme_light': 'Açık',
+    'theme_dark': 'Koyu',
+    'today': 'Bugün',
+    'yesterday': 'Dün',
+    'pick_date': 'Başka tarih',
+    'daily_streak': 'Günlük seri',
+    'average': 'Ortalama',
+    'sessions': 'Antrenman',
+    'less': 'Az',
+    'more': 'Çok',
+    'calendar_hint': 'Kayıtlarını görmek için bir güne dokunun.',
+    'swipe_hint': 'Düzenlemek için dokunun, silmek için sola kaydırın.',
+    'deleted': 'Silindi',
+    'error_undo': "Kayıt geri yüklenemedi. Bağlantınızı kontrol edip tekrar Geri Al'a dokunun.",
+    'edit_tags': 'Düzenle',
+    'done': 'Bitti',
+    'minus_5': '5 dakika azalt',
+    'plus_5': '5 dakika artır',
+    'welcome_title': "Logland'e hoş geldiniz",
+    'welcome_body': 'Serinizi başlatmak için ilk aktivitenizi ekleyin. Yalnızca birkaç saniye sürer.',
   },
 };
 
@@ -325,7 +375,8 @@ int _countRun(Set<String> logged, DateTime current, DateTime Function(DateTime) 
 
 enum TrendRange { week, month, year }
 
-({List<int> totals, List<String> labels}) buildTrend(
+/// Minutes and number of logs per day, week or month, oldest first.
+({List<int> totals, List<int> counts, List<String> labels, List<DateTime> starts}) buildTrend(
   List<Map<String, dynamic>> logs,
   TrendRange range,
   DateTime now,
@@ -348,35 +399,192 @@ enum TrendRange { week, month, year }
       ),
   };
   final minutes = <String, int>{};
+  final counts = <String, int>{};
   for (final log in logs) {
-    minutes.update(dayKey(bucketOf(logDay(log))), (m) => m + logMinutes(log), ifAbsent: () => logMinutes(log));
+    final key = dayKey(bucketOf(logDay(log)));
+    minutes[key] = (minutes[key] ?? 0) + logMinutes(log);
+    counts[key] = (counts[key] ?? 0) + 1;
   }
   return (
     totals: [for (final s in starts) minutes[dayKey(s)] ?? 0],
+    counts: [for (final s in starts) counts[dayKey(s)] ?? 0],
     labels: [for (final s in starts) label.format(s)],
+    starts: starts,
+  );
+}
+
+// ---------------------------------------------------------
+// 🎨 THEME
+// ---------------------------------------------------------
+
+/// Follows the device unless the user picks light or dark in Settings.
+/// `web/index.html` reads the same saved value to colour the splash screen.
+final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier(ThemeMode.system);
+
+Future<void> _setThemeMode(ThemeMode mode) async {
+  appThemeMode.value = mode;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('theme_mode', mode.name);
+}
+
+/// Every colour in the app, apart from the activity colours.
+class Palette {
+  const Palette._({
+    required this.brightness,
+    required this.background,
+    required this.card,
+    required this.field,
+    required this.line,
+    required this.ink,
+    required this.muted,
+    required this.accent,
+    required this.onAccent,
+    required this.accentSoft,
+    required this.hero,
+    required this.danger,
+    required this.warning,
+  });
+
+  final Brightness brightness;
+  final Color background, card, field, line, ink, muted, accent, onAccent, accentSoft, hero, danger, warning;
+
+  bool get isDark => brightness == Brightness.dark;
+
+  static const light = Palette._(
+    brightness: Brightness.light,
+    background: Color(0xFFF5F7F4),
+    card: Color(0xFFFFFFFF),
+    field: Color(0xFFEEF2EE),
+    line: Color(0xFFE0E6E1),
+    ink: Color(0xFF17221C),
+    muted: Color(0xFF5F6B64),
+    accent: Color(0xFF1F5C42),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFDCEBE2),
+    hero: Color(0xFF1F5C42),
+    danger: Color(0xFFB3372F),
+    warning: Color(0xFFFFF0C9),
+  );
+
+  static const dark = Palette._(
+    brightness: Brightness.dark,
+    background: Color(0xFF0F1412),
+    card: Color(0xFF181F1B),
+    field: Color(0xFF232C27),
+    line: Color(0xFF2B352F),
+    ink: Color(0xFFECF2EE),
+    muted: Color(0xFF9DABA3),
+    accent: Color(0xFF72CDA0),
+    onAccent: Color(0xFF0A2116),
+    accentSoft: Color(0xFF24402F),
+    hero: Color(0xFF1B4A36),
+    danger: Color(0xFFF08D84),
+    warning: Color(0xFF453A1B),
+  );
+
+  static Palette of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  BoxDecoration get cardDecoration => BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: line),
+      );
+}
+
+/// Use this for all text: each Inter weight is its own font file, so changing
+/// only the weight of an inherited style gives fake bold.
+TextStyle inter(double size, {FontWeight weight = FontWeight.w400, Color? color}) =>
+    GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color);
+
+ThemeData buildTheme(Palette p) {
+  final base = ThemeData(brightness: p.brightness);
+  final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+  return ThemeData(
+    useMaterial3: true,
+    brightness: p.brightness,
+    scaffoldBackgroundColor: p.background,
+    textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(bodyColor: p.ink, displayColor: p.ink),
+    colorScheme: ColorScheme.fromSeed(seedColor: Palette.light.accent, brightness: p.brightness).copyWith(
+      primary: p.accent,
+      onPrimary: p.onAccent,
+      secondaryContainer: p.accentSoft,
+      onSecondaryContainer: p.ink,
+      surface: p.card,
+      onSurface: p.ink,
+      onSurfaceVariant: p.muted,
+      outline: p.line,
+      outlineVariant: p.line,
+      error: p.danger,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 54),
+        shape: rounded,
+        textStyle: inter(16, weight: FontWeight.w600),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: p.field,
+      hintStyle: inter(15, color: p.muted),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: p.accent, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: p.card,
+      selectedColor: p.accentSoft,
+      side: BorderSide(color: p.line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      labelStyle: inter(14, weight: FontWeight.w500, color: p.ink),
+      showCheckmark: false,
+    ),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: rounded),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.card,
+      titleTextStyle: inter(18, weight: FontWeight.w700, color: p.ink),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: p.card,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: p.accentSoft,
+      height: 68,
+    ),
   );
 }
 
 class LogLadyApp extends StatelessWidget {
-  const LogLadyApp({super.key});
+  const LogLadyApp({super.key, this.home = const AuthGate()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: isTurkish,
-      builder: (context, turkish, _) => MaterialApp(
+    return ListenableBuilder(
+      listenable: Listenable.merge([isTurkish, appThemeMode]),
+      builder: (context, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        locale: Locale(turkish ? 'tr' : 'en'),
+        locale: Locale(isTurkish.value ? 'tr' : 'en'),
         supportedLocales: const [Locale('en'), Locale('tr')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          brightness: Brightness.light,
-          scaffoldBackgroundColor: const Color(0xFFF0F2F5),
-          textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2D3436)),
-          useMaterial3: true,
+        theme: buildTheme(Palette.light),
+        darkTheme: buildTheme(Palette.dark),
+        themeMode: appThemeMode.value,
+        // Keeps the phone's status bar icons readable in both themes.
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Palette.of(context).isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: child!,
         ),
-        home: const AuthGate(),
+        home: home,
       ),
     );
   }
@@ -389,24 +597,28 @@ class LanguageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: _toggleLanguage,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Row(
+    return OutlinedButton.icon(
+      onPressed: () => _setLanguage(!isTurkish.value),
+      icon: const Icon(Icons.language, size: 16),
+      label: Text(Localizations.localeOf(context).languageCode.toUpperCase()),
+    );
+  }
+}
+
+/// Looks like the splash in `web/index.html`, so startup feels like one screen.
+class SplashView extends StatelessWidget {
+  const SplashView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              Localizations.localeOf(context).languageCode.toUpperCase(),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(width: 4),
-            const Icon(Icons.language, size: 16),
+            Text('Logland', style: inter(28, weight: FontWeight.w800)),
+            const SizedBox(height: 20),
+            const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3)),
           ],
         ),
       ),
@@ -452,7 +664,7 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const SplashView();
     }
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) return const AuthScreen();
@@ -542,178 +754,119 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     Localizations.localeOf(context); // Rebuild when the language changes.
+    final p = Palette.of(context);
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(text, style: inter(13, weight: FontWeight.w600, color: p.muted)),
+        );
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F2F5),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 40),
-                const Align(alignment: Alignment.centerRight, child: LanguageButton()),
-                Text(
-                  'Logland',
-                  style: GoogleFonts.inter(
-                    fontSize: 36,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF2D3436),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  t(_isSignIn ? 'welcome_back' : 'create_your_account'),
-                  style: GoogleFonts.inter(fontSize: 16, color: Colors.grey[500]),
-                ),
-                const SizedBox(height: 40),
-
-                // Form Card
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 20, offset: const Offset(0, 8)),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      // Email
-                      Text(t('email'), style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[600])),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        decoration: InputDecoration(
-                          hintText: 'you@example.com',
-                          filled: true,
-                          fillColor: const Color(0xFFF0F2F5),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Password
-                      Text(t('password'), style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[600])),
-                      const SizedBox(height: 8),
-                      TextField(
-                        controller: _passwordCtrl,
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          hintText: '••••••••',
-                          filled: true,
-                          fillColor: const Color(0xFFF0F2F5),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        ),
-                      ),
-
-                      // Error message
-                      if (_errorMessage != null) ...[
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _errorMessage!,
-                            style: GoogleFonts.inter(color: Colors.red.shade700, fontSize: 13),
-                          ),
-                        ),
-                      ],
-
-                      if (_infoMessage != null) ...[
-                        const SizedBox(height: 16),
-                        Text(_infoMessage!, style: GoogleFonts.inter(color: Colors.green.shade800, fontSize: 13)),
-                      ],
-
-                      if (_isSignIn)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: _isLoading ? null : _sendResetLink,
-                            child: Text(t('forgot_password')),
-                          ),
-                        ),
-
-                      const SizedBox(height: 28),
-
-                      // Primary button
-                      SizedBox(
-                        width: double.infinity,
+                      Container(
+                        width: 56,
                         height: 56,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2D3436),
-                            disabledBackgroundColor: Colors.grey.shade300,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            elevation: 0,
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                )
-                              : Text(
-                                  t(_isSignIn ? 'sign_in' : 'create_account'),
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                        ),
+                        decoration: BoxDecoration(color: p.hero, borderRadius: BorderRadius.circular(18)),
+                        child: const Icon(Icons.self_improvement, color: Colors.white, size: 32),
                       ),
+                      const Spacer(),
+                      const LanguageButton(),
                     ],
                   ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Toggle link
-                Center(
-                  child: GestureDetector(
-                    onTap: () => setState(() {
-                      _isSignIn = !_isSignIn;
-                      _errorMessage = null;
-                      _infoMessage = null;
-                    }),
-                    child: RichText(
-                      text: TextSpan(
-                        style: GoogleFonts.inter(color: Colors.grey[500], fontSize: 14),
-                        children: [
-                          TextSpan(text: t(_isSignIn ? 'no_account' : 'have_account')),
-                          TextSpan(
-                            text: t(_isSignIn ? 'create_account' : 'sign_in'),
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF2D3436),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
+                  const SizedBox(height: 24),
+                  Text('Logland', style: inter(36, weight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(t(_isSignIn ? 'welcome_back' : 'create_your_account'), style: inter(16, color: p.muted)),
+                  const SizedBox(height: 32),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: p.cardDecoration,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        label(t('email')),
+                        TextField(
+                          controller: _emailCtrl,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          decoration: const InputDecoration(hintText: 'you@example.com'),
+                        ),
+                        const SizedBox(height: 20),
+                        label(t('password')),
+                        TextField(
+                          controller: _passwordCtrl,
+                          obscureText: true,
+                          decoration: const InputDecoration(hintText: '••••••••'),
+                        ),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: p.danger.withAlpha(25),
+                              borderRadius: BorderRadius.circular(12),
                             ),
+                            child: Text(_errorMessage!, style: inter(13, color: p.danger)),
                           ),
                         ],
+                        if (_infoMessage != null) ...[
+                          const SizedBox(height: 16),
+                          Text(_infoMessage!, style: inter(13, color: p.accent)),
+                        ],
+                        if (_isSignIn)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _isLoading ? null : _sendResetLink,
+                              child: Text(t('forgot_password')),
+                            ),
+                          ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _isLoading ? null : _submit,
+                            child: _isLoading
+                                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                : Text(t(_isSignIn ? 'sign_in' : 'create_account')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => setState(() {
+                        _isSignIn = !_isSignIn;
+                        _errorMessage = null;
+                        _infoMessage = null;
+                      }),
+                      child: Text.rich(
+                        TextSpan(
+                          style: inter(14, color: p.muted),
+                          children: [
+                            TextSpan(text: t(_isSignIn ? 'no_account' : 'have_account')),
+                            TextSpan(
+                              text: t(_isSignIn ? 'create_account' : 'sign_in'),
+                              style: inter(14, weight: FontWeight.w700, color: p.accent),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 40),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -776,12 +929,12 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(t('new_password_title'), style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w800)),
+                Text(t('new_password_title'), style: inter(24, weight: FontWeight.w800)),
                 const SizedBox(height: 24),
                 TextField(
                   controller: _passwordCtrl,
                   obscureText: true,
-                  decoration: InputDecoration(labelText: t('new_password'), errorText: _errorMessage, filled: true, fillColor: Colors.white),
+                  decoration: InputDecoration(labelText: t('new_password'), errorText: _errorMessage),
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
@@ -799,13 +952,17 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
 }
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.previewLogs});
+
+  /// Shows these logs without connecting to Supabase. For tests.
+  @visibleForTesting
+  final List<Map<String, dynamic>>? previewLogs;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProviderStateMixin {
+class _DashboardScreenState extends State<DashboardScreen> with TickerProviderStateMixin {
   // ---------------------------------------------------------
   // 🎛️ CONFIGURATION: LEGACY STARTING POINTS
   // ---------------------------------------------------------
@@ -815,19 +972,24 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   // ---------------------------------------------------------
   // 📊 STATE VARIABLES
   // ---------------------------------------------------------
+  static const int _insightsTab = 1;
+  static const int _historyTab = 2;
+  int _tab = 0;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
-  CalendarFormat _calendarFormat = CalendarFormat.twoWeeks;
+  CalendarFormat _calendarFormat = CalendarFormat.week;
   TrendRange _trendRange = TrendRange.week;
+  int? _selectedBar; // Tapped bar in the trend chart
   int _weeklyGoal = 0; // Minutes; 0 means no goal set
   bool _quickLogging = false;
+  bool? _goalReached; // null until logs have come from the server
 
   // Default Tags
   List<String> _activityTags = ['Yoga', 'HIIT', 'Walk', 'Run', 'Pilates', 'Weights', 'Swim', 'Rest'];
   // Deleted tags that past logs still use, so they aren't offered again.
   Set<String> _hiddenTags = {};
 
-  late final String _userId = Supabase.instance.client.auth.currentUser!.id;
+  late final String _userId = widget.previewLogs != null ? 'preview' : Supabase.instance.client.auth.currentUser!.id;
   String get _cacheKey => 'logs_cache_$_userId';
 
   List<Map<String, dynamic>>? _logs; // null until loaded from the cache or server
@@ -839,6 +1001,9 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   int _lastLogCount = -1;
   final Set<dynamic> _deletedIds = {};
 
+  /// Runs once each time the weekly goal is reached.
+  late final AnimationController _celebration =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
   late AnimationController _chartController;
   late Animation<double> _chartAnimation;
 
@@ -848,8 +1013,17 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     _chartController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
     _chartAnimation = CurvedAnimation(parent: _chartController, curve: Curves.easeOutQuart);
     _chartController.forward();
+    _logs = widget.previewLogs;
     _loadSaved();
-    _subscribeToLogs();
+    if (widget.previewLogs == null) _subscribeToLogs();
+  }
+
+  @override
+  void didUpdateWidget(DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.previewLogs == null) return;
+    _logs = widget.previewLogs;
+    _checkGoal();
   }
 
   @override
@@ -857,6 +1031,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     _retryTimer?.cancel();
     _logSubscription?.cancel();
     _chartController.dispose();
+    _celebration.dispose();
     super.dispose();
   }
 
@@ -882,6 +1057,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       _weeklyGoal = prefs.getInt('weekly_goal') ?? 0;
       _logs ??= cachedLogs;
     });
+    // The server answered before the goal was known.
+    if (_goalReached != null) _checkGoal(celebrate: false);
   }
 
   Future<void> _cacheLogs(List<Map<String, dynamic>> logs) async {
@@ -918,12 +1095,30 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               _retryCount = 0;
             });
             _cacheLogs(logs);
+            _checkGoal();
           },
           // Live updates failed. Supabase rejoins by itself, and a failed load
           // also closes the stream, which is handled in onDone.
           onError: (Object _) => _realtimeFailed = true,
           onDone: _scheduleRetry,
         );
+  }
+
+  List<Map<String, dynamic>> _visible(List<Map<String, dynamic>> logs) =>
+      logs.where((e) => !_deletedIds.contains(e['id'])).toList();
+
+  /// Celebrates when new logs take this week's minutes past the goal.
+  void _checkGoal({bool celebrate = true}) {
+    final weekStart = startOfWeek(DateTime.now());
+    final minutes = _visible(_logs ?? [])
+        .where((log) => !logDay(log).isBefore(weekStart))
+        .fold(0, (sum, log) => sum + logMinutes(log));
+    final reached = _weeklyGoal > 0 && minutes >= _weeklyGoal;
+    if (celebrate && reached && _goalReached == false && !MediaQuery.disableAnimationsOf(context)) {
+      HapticFeedback.mediumImpact();
+      _celebration.forward(from: 0);
+    }
+    _goalReached = reached;
   }
 
   void _scheduleRetry() {
@@ -956,6 +1151,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         'duration': duration,
         'user_id': _userId,
       }).select('id').single();
+      HapticFeedback.lightImpact();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -973,20 +1169,53 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     }
   }
 
+  /// Hides the log right away, and brings it back if deleting fails.
   Future<bool> _deleteLog(dynamic id) async {
+    setState(() => _deletedIds.add(id));
     try {
       await Supabase.instance.client.from('activity_logs').delete().match({'id': id});
-      if (mounted) setState(() => _deletedIds.add(id));
       return true;
     } catch (e) {
-      if (mounted) _showInfoDialog(t('error_title'), t('error_delete'));
+      // A swiped tile must leave the screen for a frame before it can return.
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) {
+        setState(() => _deletedIds.remove(id));
+        _showInfoDialog(t('error_title'), t('error_delete'));
+      }
       return false;
     }
   }
 
-  Future<bool> _confirmAndDelete(dynamic id) async {
-    final confirmed = await _confirm(t('delete_confirm_title'), t('delete_confirm_body'), t('delete'));
-    return confirmed && await _deleteLog(id);
+  Future<void> _deleteWithUndo(Map<String, dynamic> log) async {
+    if (await _deleteLog(log['id']) && mounted) _offerRestore(log);
+  }
+
+  void _offerRestore(Map<String, dynamic> log, {String? message}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message ?? '${t('deleted')}: ${_activitySummary(log['type'].toString(), logMinutes(log))}'),
+        // A failed restore stays up: it's the only way to get the log back.
+        duration: message == null ? const Duration(seconds: 6) : const Duration(minutes: 5),
+        persist: false,
+        action: SnackBarAction(label: t('undo'), onPressed: () => _restoreLog(log)),
+      ));
+  }
+
+  /// Saves a deleted log again. It gets a new id.
+  Future<void> _restoreLog(Map<String, dynamic> log) async {
+    try {
+      await Supabase.instance.client.from('activity_logs').insert({
+        'activity_date': dayKey(logDay(log)),
+        'type': log['type'],
+        'duration': log['duration'],
+        'notes': log['notes'],
+        'user_id': _userId,
+      });
+      _reloadIfNotLive();
+    } catch (e) {
+      if (mounted) _offerRestore(log, message: t('error_undo'));
+    }
   }
 
   Future<void> _signOut() async {
@@ -1014,7 +1243,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(action, style: const TextStyle(color: Colors.red)),
+            child: Text(action, style: inter(14, weight: FontWeight.w600, color: Palette.of(c).danger)),
           ),
         ],
       ),
@@ -1026,7 +1255,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: Text(title),
         content: Text(message),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(t('ok')))],
       ),
@@ -1070,18 +1299,20 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     );
     if (text == null || !mounted) return;
     setState(() => _weeklyGoal = math.max(0, int.tryParse(text) ?? 0));
+    if (_goalReached != null) _checkGoal(celebrate: false);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('weekly_goal', _weeklyGoal);
   }
 
-  Future<void> _addTag() async {
+  Future<String?> _addTag() async {
     final tag = await _askForText(title: t('add_tag_title'), hint: t('enter_tag'), action: t('add'));
-    if (tag == null || tag.isEmpty || !mounted) return;
+    if (tag == null || tag.isEmpty || !mounted) return null;
     setState(() {
       _hiddenTags.remove(tag);
       if (!_activityTags.contains(tag)) _activityTags = [..._activityTags, tag];
     });
     await _saveTags();
+    return tag;
   }
 
   Future<bool> _removeTag(String tag) async {
@@ -1097,13 +1328,15 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   // ---------------------------------------------------------
   // 🖼️ MAIN SCREEN
   // ---------------------------------------------------------
+  Palette get _p => Palette.of(context);
+
   @override
   Widget build(BuildContext context) {
     Localizations.localeOf(context); // Rebuild when the language changes.
     final loadedLogs = _logs;
     if (loadedLogs == null) return _buildLoadingScreen();
 
-    final logs = loadedLogs.where((e) => !_deletedIds.contains(e['id'])).toList();
+    final logs = _visible(loadedLogs);
     if (logs.length != _lastLogCount) {
       _lastLogCount = logs.length;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1115,195 +1348,293 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     for (final log in logs) {
       logsByDay.putIfAbsent(dayKey(logDay(log)), () => []).add(log);
     }
-    final selectedDay = _selectedDay;
-    final visibleLogs = selectedDay == null ? logs : logsByDay[dayKey(selectedDay)] ?? [];
-    final runs = currentRuns(logs.map(logDay), DateTime.now());
-    final stacks = legacyStackCount + logsByDay.values.where((day) => day.length > 1).length;
 
     return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(child: _buildHeader()),
-            if (_loadFailed) SliverToBoxAdapter(child: _buildRefreshFailedBanner()),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  if (logs.isNotEmpty) _buildQuickLog(logs),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildStreakCard(t('daily'), Icons.local_fire_department, Colors.orange,
-                            legacyStreakDays, runs.daily, t('days')),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildStreakCard(t('weekly'), Icons.calendar_view_week, Colors.deepOrange,
-                            legacyStreakDays ~/ 7, runs.weekly, t('weeks')),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildStreakCard(t('monthly'), Icons.calendar_month, Colors.red,
-                            legacyStreakDays ~/ 30, runs.monthly, t('months')),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildSmartCard(
-                          title: t('stacking'),
-                          icon: Icons.layers,
-                          iconColor: Colors.pinkAccent,
-                          description: t('stacking_desc'),
-                          value: '$stacks',
-                          caption: t('double_sessions'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _buildGoalCard(logs),
-                  const SizedBox(height: 12),
-                  _buildActivityChart(logs),
-                  const SizedBox(height: 12),
-                  _buildCalendar(logsByDay),
-                  const SizedBox(height: 30),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          selectedDay == null ? t('recent') : DateFormat.yMMMMd().format(selectedDay),
-                          style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 18),
-                        ),
-                      ),
-                      if (selectedDay != null)
-                        TextButton(
-                          onPressed: () => setState(() => _selectedDay = null),
-                          child: Text(t('show_all')),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (visibleLogs.isEmpty)
-                    Text(
-                      t(selectedDay == null ? 'no_logs' : 'no_logs_day'),
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                ]),
-              ),
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                _buildTodayTab(logs, logsByDay),
+                _buildInsightsTab(logs, logsByDay),
+                _buildHistoryTab(logsByDay),
+              ],
             ),
-            SliverPadding(
-              // Bottom space keeps the last log clear of the floating button.
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => _buildLogTile(visibleLogs[index]),
-                  childCount: visibleLogs.length,
-                ),
-              ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _LeavesPainter(_celebration, [_p.accent, _p.hero, const Color(0xFFD9A441)])),
             ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddSheet,
+        backgroundColor: _p.accent,
+        foregroundColor: _p.onAccent,
+        elevation: 2,
+        icon: const Icon(Icons.add),
+        label: Text(t('log_btn'), style: inter(16, weight: FontWeight.w600, color: _p.onAccent)),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: _p.line))),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: _openTab,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.today_outlined),
+              selectedIcon: const Icon(Icons.today),
+              label: t('tab_today'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.insights_outlined),
+              selectedIcon: const Icon(Icons.insights),
+              label: t('tab_insights'),
+            ),
+            NavigationDestination(icon: const Icon(Icons.history), label: t('tab_history')),
           ],
         ),
       ),
-      floatingActionButton: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: FloatingActionButton.extended(
-            onPressed: () => _showLogSheet(historicalTags: logs.map((e) => e['type'].toString()).toSet()),
-            backgroundColor: Colors.white.withValues(alpha: 0.2),
-            elevation: 0,
-            label: Text(
-              t('log_btn'),
-              style: const TextStyle(color: Color(0xFF2D3436), fontWeight: FontWeight.bold, fontSize: 16),
+    );
+  }
+
+  void _openTab(int tab) {
+    if (tab == _insightsTab && _tab != tab) _chartController.forward(from: 0);
+    setState(() => _tab = tab);
+  }
+
+  void _openAddSheet() => _showLogSheet(
+        // The calendar's day only counts while the calendar is on screen.
+        day: _tab == _insightsTab ? _selectedDay : null,
+        historicalTags: _visible(_logs ?? []).map((e) => e['type'].toString()).toSet(),
+      );
+
+  /// A scrolling tab, kept to a readable width on large screens.
+  Widget _tabView(List<Widget> slivers) {
+    return LayoutBuilder(
+      builder: (context, constraints) => CustomScrollView(
+        primary: false, // All tabs stay alive, so they can't share a controller.
+        slivers: [
+          SliverPadding(
+            // Bottom space keeps the last item clear of the floating button.
+            padding: EdgeInsets.fromLTRB(
+              math.max(20, (constraints.maxWidth - 600) / 2),
+              0,
+              math.max(20, (constraints.maxWidth - 600) / 2),
+              96,
             ),
-            icon: const Icon(Icons.add, color: Color(0xFF2D3436)),
+            sliver: SliverMainAxisGroup(slivers: slivers),
           ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-    );
-  }
-
-  // ---------------------------------------------------------
-  // 🎨 UI BUILDERS
-  // ---------------------------------------------------------
-  Widget _buildLoadingScreen() {
-    return Scaffold(
-      body: Center(
-        child: !_loadFailed
-            ? const CircularProgressIndicator()
-            : Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.cloud_off, size: 40, color: Colors.grey[500]),
-                    const SizedBox(height: 16),
-                    Text(t('error_load'), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(onPressed: _retryNow, child: Text(t('retry'))),
-                  ],
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildRefreshFailedBanner() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      padding: const EdgeInsets.only(left: 16, right: 4),
-      decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(16)),
-      child: Row(
-        children: [
-          const Icon(Icons.cloud_off, size: 18),
-          const SizedBox(width: 12),
-          Expanded(child: Text(t('error_refresh'), style: const TextStyle(fontSize: 13))),
-          TextButton(onPressed: _retryNow, child: Text(t('retry'))),
         ],
       ),
     );
   }
 
-  Widget _buildHeader() {
+  // ---------------------------------------------------------
+  // 🌱 TODAY
+  // ---------------------------------------------------------
+  Widget _buildTodayTab(List<Map<String, dynamic>> logs, Map<String, List<Map<String, dynamic>>> logsByDay) {
     final hour = DateTime.now().hour;
     final greeting = hour >= 5 && hour < 12
         ? 'good_morning'
         : hour >= 12 && hour < 18
             ? 'good_afternoon'
             : 'good_evening';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+    final todayLogs = logsByDay[dayKey(DateTime.now())] ?? [];
+    final runs = currentRuns(logs.map(logDay), DateTime.now());
+    final stacks = legacyStackCount + logsByDay.values.where((day) => day.length > 1).length;
+    return _tabView([
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(t('fitness_hq'), subtitle: t(greeting)),
+            if (logs.isEmpty) ...[_buildWelcomeCard(), const SizedBox(height: 12)],
+            _buildStreakHero(runs.daily),
+            const SizedBox(height: 12),
+            _buildStatsCard(runs.weekly, runs.monthly, stacks),
+            if (logs.isNotEmpty) ...[const SizedBox(height: 20), _buildQuickLog(logs)],
+            const SizedBox(height: 20),
+            _buildGoalCard(logsByDay),
+            if (todayLogs.isNotEmpty) ...[
+              _buildDayHeader(DateTime.now(), todayLogs),
+              for (final log in todayLogs) _buildLogTile(log),
+            ],
+          ],
+        ),
+      ),
+    ]);
+  }
+
+  Widget _buildHeader(String title, {String? subtitle}) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 16, 0, 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (subtitle != null) Text(subtitle, style: inter(14, color: _p.muted)),
+                    Text(title, style: inter(28, weight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: t('settings'),
+                onPressed: _showSettings,
+                icon: const Icon(Icons.tune),
+              ),
+            ],
+          ),
+        ),
+        if (_loadFailed) _buildRefreshFailedBanner(),
+      ],
+    );
+  }
+
+  Widget _buildRefreshFailedBanner() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(left: 16, right: 4),
+      decoration: BoxDecoration(color: _p.warning, borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const Icon(Icons.cloud_off, size: 18),
+          const SizedBox(width: 12),
+          Expanded(child: Text(t('error_refresh'), style: inter(13))),
+          TextButton(onPressed: _retryNow, child: Text(t('retry'))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWelcomeCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: _p.cardDecoration,
+      child: Column(
+        children: [
+          Icon(Icons.self_improvement, size: 48, color: _p.accent),
+          const SizedBox(height: 12),
+          Text(t('welcome_title'), textAlign: TextAlign.center, style: inter(20, weight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(t('welcome_body'), textAlign: TextAlign.center, style: inter(14, color: _p.muted)),
+        ],
+      ),
+    );
+  }
+
+  /// A number that counts up to its value, unless the device asks for less motion.
+  Widget _countUp(int value, TextStyle style) {
+    return TweenAnimationBuilder<int>(
+      tween: IntTween(begin: 0, end: value),
+      duration: _motion(900),
+      curve: Curves.easeOutCubic,
+      builder: (context, shown, _) => Text(NumberFormat.decimalPattern().format(shown), style: style),
+    );
+  }
+
+  Duration _motion(int milliseconds) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: milliseconds);
+
+  Widget _buildStreakHero(int run) {
+    const soft = Color(0xFFCFE5D9);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 20),
+      decoration: BoxDecoration(color: _p.hero, borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_fire_department, size: 20, color: Color(0xFFF2B866)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t('daily_streak'), style: inter(14, weight: FontWeight.w600, color: soft))),
+              IconButton(
+                tooltip: t('daily_streak'),
+                icon: const Icon(Icons.info_outline, size: 18, color: soft),
+                onPressed: () => _showInfoDialog(t('daily_streak'), t('streak_desc')),
+              ),
+            ],
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(t(greeting), style: GoogleFonts.inter(color: Colors.grey[500], fontSize: 14)),
-                Text(t('fitness_hq'), style: GoogleFonts.inter(color: const Color(0xFF2D3436), fontWeight: FontWeight.w800, fontSize: 28)),
+                _countUp(legacyStreakDays + run, inter(56, weight: FontWeight.w800, color: Colors.white)),
+                const SizedBox(width: 8),
+                Text(t('days'), style: inter(20, weight: FontWeight.w600, color: soft)),
               ],
             ),
           ),
-          const LanguageButton(),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: _signOut,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.grey.shade300),
+          const SizedBox(height: 4),
+          Text('${t('current_run')}: $run', style: inter(14, weight: FontWeight.w500, color: soft)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsCard(int weeklyRun, int monthlyRun, int stacks) {
+    Widget stat(String title, int value, String unit, String caption, String description) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => _showInfoDialog(title, description),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: inter(12, weight: FontWeight.w600, color: _p.muted)),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        _countUp(value, inter(24, weight: FontWeight.w700)),
+                        if (unit.isNotEmpty) ...[
+                          const SizedBox(width: 4),
+                          Text(unit, style: inter(12, weight: FontWeight.w500, color: _p.muted)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(caption, maxLines: 2, style: inter(12, color: _p.muted)),
+                ],
               ),
-              child: Icon(Icons.logout, size: 16, color: const Color(0xFF2D3436), semanticLabel: t('sign_out')),
             ),
           ),
-        ],
+        );
+    final divider = VerticalDivider(width: 1, indent: 16, endIndent: 16, color: _p.line);
+    return Container(
+      decoration: _p.cardDecoration,
+      child: Material(
+        type: MaterialType.transparency,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              stat(t('weekly'), legacyStreakDays ~/ 7 + weeklyRun, t('weeks'), '${t('current_run')}: $weeklyRun', t('streak_desc')),
+              divider,
+              stat(t('monthly'), legacyStreakDays ~/ 30 + monthlyRun, t('months'), '${t('current_run')}: $monthlyRun', t('streak_desc')),
+              divider,
+              stat(t('stacking'), stacks, '', t('double_sessions'), t('stacking_desc')),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1311,148 +1642,201 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   /// One-tap repeats of the most recent distinct activities.
   Widget _buildQuickLog(List<Map<String, dynamic>> logs) {
     final recent = logs.map((log) => (log['type'].toString(), logMinutes(log))).toSet().take(4);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t('log_again'), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600])),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final (type, duration) in recent)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      avatar: Icon(_getActivityIcon(type), size: 18, color: _getActivityColor(type)),
-                      label: Text(_activitySummary(type, duration)),
-                      backgroundColor: Colors.white,
-                      onPressed: _quickLogging ? null : () => _quickLog(type, duration),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStreakCard(String title, IconData icon, Color color, int legacy, int run, String unit) {
-    return _buildSmartCard(
-      title: title,
-      icon: icon,
-      iconColor: color,
-      description: t('streak_desc'),
-      value: '${legacy + run} $unit',
-      caption: '${t('current_run')}: $run',
-    );
-  }
-
-  Widget _buildSmartCard({
-    required String title,
-    required IconData icon,
-    required Color iconColor,
-    required String description,
-    required String value,
-    required String caption,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(t('log_again'), style: inter(14, weight: FontWeight.w600)),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
             children: [
-              Icon(icon, size: 18, color: iconColor),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600]),
+              for (final (type, duration) in recent)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    avatar: Icon(_getActivityIcon(type), size: 18, color: _getActivityColor(type)),
+                    label: Text(_activitySummary(type, duration)),
+                    onPressed: _quickLogging ? null : () => _quickLog(type, duration),
+                  ),
                 ),
-              ),
-              IconButton(
-                constraints: const BoxConstraints(),
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.info_outline, size: 14, color: Colors.grey),
-                onPressed: () => _showInfoDialog(title, description),
-              ),
             ],
           ),
-          const SizedBox(height: 16),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value, style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold)),
-          ),
-          Text(caption, style: GoogleFonts.inter(fontSize: 12, color: Colors.grey[600])),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildGoalCard(List<Map<String, dynamic>> logs) {
-    final weekStart = startOfWeek(DateTime.now());
-    final minutes = logs.where((log) => !logDay(log).isBefore(weekStart)).fold(0, (sum, log) => sum + logMinutes(log));
-    final reached = _weeklyGoal > 0 && minutes >= _weeklyGoal;
-    return GestureDetector(
-      onTap: _editGoal,
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: _cardDecoration,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.flag, size: 18, color: Colors.green),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(t('goal_title'), style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600])),
+  Widget _buildGoalCard(Map<String, List<Map<String, dynamic>>> logsByDay) {
+    final now = DateTime.now();
+    final monday = startOfWeek(now);
+    final week = [for (var i = 0; i < 7; i++) DateTime(monday.year, monday.month, monday.day + i)];
+    final minutes = week.expand((day) => logsByDay[dayKey(day)] ?? const []).fold(0, (sum, log) => sum + logMinutes(log));
+    final hasGoal = _weeklyGoal > 0;
+    final reached = hasGoal && minutes >= _weeklyGoal;
+    return Material(
+      color: _p.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _p.line)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _editGoal,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 92,
+                height: 92,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: hasGoal ? math.min(1, minutes / _weeklyGoal) : 0),
+                      duration: _motion(900),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, progress, _) => CircularProgressIndicator(
+                        value: progress,
+                        strokeWidth: 9,
+                        strokeCap: StrokeCap.round,
+                        color: _p.accent,
+                        backgroundColor: _p.field,
+                      ),
+                    ),
+                    Center(
+                      child: reached
+                          ? Icon(Icons.check_rounded, size: 36, color: _p.accent)
+                          : hasGoal
+                              ? Text('${minutes * 100 ~/ _weeklyGoal}%', style: inter(20, weight: FontWeight.w700))
+                              : Icon(Icons.flag_outlined, size: 30, color: _p.accent),
+                    ),
+                  ],
                 ),
-                Text(
-                  _weeklyGoal > 0 ? '$minutes / $_weeklyGoal ${t('mins')}' : t('goal_set'),
-                  style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(t('goal_title'), style: inter(13, weight: FontWeight.w600, color: _p.muted))),
+                        Icon(Icons.edit_outlined, size: 16, color: _p.muted),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      hasGoal ? '$minutes / $_weeklyGoal ${t('mins')}' : '$minutes ${t('mins')}',
+                      style: inter(18, weight: FontWeight.w700),
+                    ),
+                    if (reached || !hasGoal)
+                      Text(t(reached ? 'goal_done' : 'goal_set'), style: inter(13, weight: FontWeight.w600, color: _p.accent)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (final day in week)
+                          Expanded(
+                            child: _buildWeekDot(day, active: logsByDay.containsKey(dayKey(day)), isToday: isSameDay(day, now)),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const Icon(Icons.edit, size: 14, color: Colors.grey),
-              ],
-            ),
-            if (_weeklyGoal > 0) ...[
-              const SizedBox(height: 12),
-              LinearProgressIndicator(
-                value: math.min(1, minutes / _weeklyGoal),
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-                color: Colors.green,
-                backgroundColor: const Color(0xFFF0F2F5),
               ),
             ],
-            if (reached) ...[
-              const SizedBox(height: 8),
-              Text(t('goal_done'), style: GoogleFonts.inter(fontSize: 12, color: Colors.green.shade800)),
-            ],
-          ],
+          ),
         ),
       ),
     );
   }
 
+  Widget _buildWeekDot(DateTime day, {required bool active, required bool isToday}) {
+    return Column(
+      children: [
+        Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            color: active ? _p.accent : _p.field,
+            shape: BoxShape.circle,
+            border: isToday && !active ? Border.all(color: _p.accent, width: 1.5) : null,
+          ),
+          child: active ? Icon(Icons.check, size: 13, color: _p.onAccent) : null,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          DateFormat('EEEEE').format(day),
+          style: inter(11, weight: isToday ? FontWeight.w700 : FontWeight.w400, color: isToday ? _p.ink : _p.muted),
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------
+  // 📈 INSIGHTS
+  // ---------------------------------------------------------
+  Widget _buildInsightsTab(List<Map<String, dynamic>> logs, Map<String, List<Map<String, dynamic>>> logsByDay) {
+    final selectedDay = _selectedDay;
+    final dayLogs = selectedDay == null ? const <Map<String, dynamic>>[] : logsByDay[dayKey(selectedDay)] ?? [];
+    return _tabView([
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(t('tab_insights')),
+            _buildActivityChart(logs),
+            const SizedBox(height: 12),
+            _buildCalendar(logsByDay),
+            if (selectedDay == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+                child: Text(t('calendar_hint'), style: inter(13, color: _p.muted)),
+              )
+            else ...[
+              _buildDayHeader(
+                selectedDay,
+                dayLogs,
+                action: TextButton(
+                  onPressed: () {
+                    setState(() => _selectedDay = null);
+                    _openTab(_historyTab);
+                  },
+                  child: Text(t('show_all')),
+                ),
+              ),
+              if (dayLogs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Text(t('no_logs_day'), style: inter(14, color: _p.muted)),
+                ),
+              for (final log in dayLogs) _buildLogTile(log),
+            ],
+          ],
+        ),
+      ),
+    ]);
+  }
+
   Widget _buildActivityChart(List<Map<String, dynamic>> logs) {
     final trend = buildTrend(logs, _trendRange, DateTime.now());
+    final average = trend.totals.reduce((a, b) => a + b) / trend.totals.length;
+    final bar = _selectedBar;
     return Container(
-      height: 270,
       padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration,
+      decoration: _p.cardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t('trend_${_trendRange.name}'), style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.grey[800])),
-          const SizedBox(height: 12),
+          Text(t('trend_${_trendRange.name}'), style: inter(16, weight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(
+            bar == null
+                ? '${t('average')}: ${average.round()} ${t('mins')}'
+                : '${_barTitle(trend.starts[bar])}: ${trend.totals[bar]} ${t('mins')} • ${t('sessions')}: ${trend.counts[bar]}',
+            style: inter(13, weight: FontWeight.w500, color: bar == null ? _p.muted : _p.accent),
+          ),
+          const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
             child: SegmentedButton<TrendRange>(
@@ -1464,18 +1848,42 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               ],
               selected: {_trendRange},
               onSelectionChanged: (selection) {
-                setState(() => _trendRange = selection.first);
+                setState(() {
+                  _trendRange = selection.first;
+                  _selectedBar = null;
+                });
                 _chartController.forward(from: 0);
               },
             ),
           ),
           const SizedBox(height: 16),
-          Expanded(
-            child: AnimatedBuilder(
-              animation: _chartAnimation,
-              builder: (context, child) => CustomPaint(
-                painter: BarChartPainter(trend.totals, trend.labels, animationValue: _chartAnimation.value),
-                size: Size.infinite,
+          SizedBox(
+            height: 170,
+            child: LayoutBuilder(
+              builder: (context, constraints) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  final count = trend.totals.length;
+                  final tapped = (details.localPosition.dx / constraints.maxWidth * count).floor().clamp(0, count - 1);
+                  setState(() => _selectedBar = tapped == _selectedBar ? null : tapped);
+                },
+                child: Semantics(
+                  label: [for (final (i, label) in trend.labels.indexed) '$label ${trend.totals[i]}'].join(', '),
+                  child: AnimatedBuilder(
+                    animation: _chartAnimation,
+                    builder: (context, child) => CustomPaint(
+                      painter: BarChartPainter(
+                        trend.totals,
+                        trend.labels,
+                        palette: _p,
+                        average: average,
+                        selected: _selectedBar,
+                        animationValue: _chartAnimation.value,
+                      ),
+                      size: Size.infinite,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1484,55 +1892,201 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     );
   }
 
+  String _barTitle(DateTime start) => switch (_trendRange) {
+        TrendRange.week => DateFormat.MMMEd().format(start),
+        TrendRange.month =>
+          '${DateFormat('d MMM').format(start)} – ${DateFormat('d MMM').format(DateTime(start.year, start.month, start.day + 6))}',
+        TrendRange.year => DateFormat.yMMMM().format(start),
+      };
+
+  /// Calendar shading: 0 = nothing logged, 1 = rest or under 30 minutes,
+  /// 2 = under an hour, 3 = an hour or more.
+  Color _heatColor(int level) => switch (level) {
+        0 => Colors.transparent,
+        1 => Color.alphaBlend(_p.accent.withAlpha(45), _p.card),
+        2 => Color.alphaBlend(_p.accent.withAlpha(110), _p.card),
+        _ => _p.accent,
+      };
+
+  int _heatLevel(List<Map<String, dynamic>>? logs) {
+    if (logs == null) return 0;
+    final minutes = logs.fold(0, (sum, log) => sum + logMinutes(log));
+    return minutes >= 60 ? 3 : minutes >= 30 ? 2 : 1;
+  }
+
   Widget _buildCalendar(Map<String, List<Map<String, dynamic>>> logsByDay) {
+    final now = DateTime.now();
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+      decoration: _p.cardDecoration,
       padding: const EdgeInsets.all(12),
-      child: TableCalendar<Map<String, dynamic>>(
-        locale: isTurkish.value ? 'tr' : 'en',
-        firstDay: DateTime.utc(2020, 1, 1),
-        lastDay: DateTime.now(), // Future days can't be selected
-        focusedDay: _focusedDay,
-        startingDayOfWeek: StartingDayOfWeek.monday, // Matches weekly streak and goal
-        selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-        onDaySelected: (selectedDay, focusedDay) {
-          setState(() {
-            // Tapping the selected day again shows all logs.
-            _selectedDay = isSameDay(_selectedDay, selectedDay) ? null : selectedDay;
-            _focusedDay = focusedDay;
-          });
-        },
-        onPageChanged: (focusedDay) => _focusedDay = focusedDay,
-        calendarFormat: _calendarFormat,
-        availableCalendarFormats: {
-          CalendarFormat.month: t('format_month'),
-          CalendarFormat.twoWeeks: t('format_two_weeks'),
-          CalendarFormat.week: t('format_week'),
-        },
-        onFormatChanged: (format) => setState(() => _calendarFormat = format),
-        calendarStyle: const CalendarStyle(
-          todayDecoration: BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-          selectedDecoration: BoxDecoration(color: Colors.blueAccent, shape: BoxShape.circle),
-        ),
-        calendarBuilders: CalendarBuilders(
-          markerBuilder: (context, day, events) {
-            if (events.isEmpty) return null;
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (final log in events.take(4))
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(color: _getActivityColor(log['type'].toString()), shape: BoxShape.circle),
+      child: Column(
+        children: [
+          TableCalendar<Map<String, dynamic>>(
+            locale: isTurkish.value ? 'tr' : 'en',
+            firstDay: DateTime.utc(2020, 1, 1),
+            lastDay: now, // Future days can't be selected
+            focusedDay: _focusedDay,
+            startingDayOfWeek: StartingDayOfWeek.monday, // Matches weekly streak and goal
+            availableGestures: AvailableGestures.horizontalSwipe, // Vertical swipes scroll the page
+            daysOfWeekHeight: 24,
+            daysOfWeekStyle: DaysOfWeekStyle(
+              weekdayStyle: inter(12, color: _p.muted),
+              weekendStyle: inter(12, color: _p.muted),
+            ),
+            selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+            onDaySelected: (selectedDay, focusedDay) {
+              setState(() {
+                // Tapping the selected day again clears the selection.
+                _selectedDay = isSameDay(_selectedDay, selectedDay) ? null : selectedDay;
+                _focusedDay = focusedDay;
+              });
+            },
+            onPageChanged: (focusedDay) => _focusedDay = focusedDay,
+            calendarFormat: _calendarFormat,
+            availableCalendarFormats: {
+              CalendarFormat.month: t('format_month'),
+              CalendarFormat.twoWeeks: t('format_two_weeks'),
+              CalendarFormat.week: t('format_week'),
+            },
+            onFormatChanged: (format) => setState(() => _calendarFormat = format),
+            headerStyle: HeaderStyle(
+              titleCentered: true,
+              titleTextStyle: inter(15, weight: FontWeight.w600),
+              formatButtonTextStyle: inter(13, weight: FontWeight.w500),
+              formatButtonDecoration: BoxDecoration(
+                border: Border.all(color: _p.line),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leftChevronIcon: Icon(Icons.chevron_left, color: _p.muted),
+              rightChevronIcon: Icon(Icons.chevron_right, color: _p.muted),
+            ),
+            eventLoader: (day) => logsByDay[dayKey(day)] ?? [],
+            calendarBuilders: CalendarBuilders(
+              prioritizedBuilder: (context, day, focusedDay) {
+                final level = _heatLevel(logsByDay[dayKey(day)]);
+                final isToday = isSameDay(day, now);
+                final isFuture = dayKey(day).compareTo(dayKey(now)) > 0;
+                final isOutside = _calendarFormat == CalendarFormat.month && day.month != focusedDay.month;
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    margin: const EdgeInsets.only(top: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _heatColor(level),
+                      borderRadius: BorderRadius.circular(11),
+                      border: isSameDay(_selectedDay, day)
+                          ? Border.all(color: _p.ink, width: 2)
+                          : isToday
+                              ? Border.all(color: _p.accent, width: 1.5)
+                              : null,
+                    ),
+                    child: Text(
+                      '${day.day}',
+                      style: inter(
+                        14,
+                        weight: isToday ? FontWeight.w700 : FontWeight.w500,
+                        color: level == 3
+                            ? _p.onAccent
+                            : isFuture || (isOutside && level == 0)
+                                ? _p.muted.withAlpha(130)
+                                : _p.ink,
+                      ),
+                    ),
                   ),
-              ],
-            );
-          },
+                );
+              },
+              markerBuilder: (context, day, events) {
+                if (events.isEmpty) return null;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final log in events.take(4))
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(color: _getActivityColor(log['type'].toString()), shape: BoxShape.circle),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(t('less'), style: inter(12, color: _p.muted)),
+              const SizedBox(width: 4),
+              for (var level = 0; level < 4; level++)
+                Container(
+                  width: 14,
+                  height: 14,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: level == 0 ? _p.field : _heatColor(level),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              const SizedBox(width: 4),
+              Text(t('more'), style: inter(12, color: _p.muted)),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------
+  // 🗂️ HISTORY
+  // ---------------------------------------------------------
+  Widget _buildHistoryTab(Map<String, List<Map<String, dynamic>>> logsByDay) {
+    final days = logsByDay.keys.toList()..sort((a, b) => b.compareTo(a));
+    return _tabView([
+      SliverToBoxAdapter(child: _buildHeader(t('tab_history'))),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(t(days.isEmpty ? 'no_logs' : 'swipe_hint'), style: inter(13, color: _p.muted)),
         ),
-        eventLoader: (day) => logsByDay[dayKey(day)] ?? [],
-        headerStyle: const HeaderStyle(formatButtonVisible: true, titleCentered: true),
+      ),
+      SliverList.builder(
+        itemCount: days.length,
+        itemBuilder: (context, index) {
+          final dayLogs = logsByDay[days[index]]!;
+          return Column(
+            key: ValueKey(days[index]),
+            children: [
+              _buildDayHeader(logDay(dayLogs.first), dayLogs),
+              for (final log in dayLogs) _buildLogTile(log),
+            ],
+          );
+        },
+      ),
+    ]);
+  }
+
+  String _dayTitle(DateTime day) {
+    final now = DateTime.now();
+    if (isSameDay(day, now)) return t('today');
+    if (isSameDay(day, DateTime(now.year, now.month, now.day - 1))) return t('yesterday');
+    return (day.year == now.year ? DateFormat.MMMEd() : DateFormat.yMMMEd()).format(day);
+  }
+
+  Widget _buildDayHeader(DateTime day, List<Map<String, dynamic>> logs, {Widget? action}) {
+    final minutes = logs.fold(0, (sum, log) => sum + logMinutes(log));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(_dayTitle(day), style: inter(16, weight: FontWeight.w700))),
+          if (minutes > 0) Text('$minutes ${t('mins')}', style: inter(13, weight: FontWeight.w600, color: _p.muted)),
+          ?action,
+        ],
       ),
     );
   }
@@ -1542,35 +2096,142 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final color = _getActivityColor(type);
     final minutes = logMinutes(log);
     final notes = (log['notes'] ?? '').toString();
-    final date = DateFormat.MMMd().format(logDay(log));
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 10, offset: const Offset(0, 4))],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Dismissible(
+        key: ValueKey(log['id']),
+        direction: DismissDirection.endToStart,
+        onDismissed: (_) => _deleteWithUndo(log),
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 24),
+          decoration: BoxDecoration(color: _p.danger, borderRadius: BorderRadius.circular(16)),
+          child: Icon(Icons.delete_outline, color: _p.card),
+        ),
+        child: Material(
+          color: _p.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: _p.line)),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: () => _showLogSheet(log: log),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: color.withAlpha(35), borderRadius: BorderRadius.circular(12)),
+              child: Icon(_getActivityIcon(type), color: color, size: 22),
+            ),
+            title: Text(type, style: inter(15, weight: FontWeight.w600)),
+            subtitle: notes.isEmpty
+                ? null
+                : Text(notes, style: inter(13, color: _p.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: minutes > 0 ? Text('$minutes ${t('min')}', style: inter(14, weight: FontWeight.w600)) : null,
+          ),
+        ),
       ),
-      child: ListTile(
-        onTap: () => _showLogSheet(log: log),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: color.withAlpha(25), borderRadius: BorderRadius.circular(12)),
-          child: Icon(_getActivityIcon(type), color: color, size: 22),
+    );
+  }
+
+  // ---------------------------------------------------------
+  // ⏳ LOADING
+  // ---------------------------------------------------------
+  Widget _buildLoadingScreen() {
+    if (_loadFailed) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.cloud_off, size: 40, color: _p.muted),
+                const SizedBox(height: 16),
+                Text(t('error_load'), textAlign: TextAlign.center, style: inter(15)),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: _retryNow, child: Text(t('retry'))),
+              ],
+            ),
+          ),
         ),
-        title: Text(type, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(minutes > 0 ? '$date • $minutes ${t('mins')}' : date),
-            if (notes.isNotEmpty)
-              Text(notes, style: TextStyle(color: Colors.grey[500], fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
-        ),
-        trailing: IconButton(
-          tooltip: t('delete'),
-          icon: Icon(Icons.delete_outline, color: Colors.grey[400]),
-          onPressed: () => _confirmAndDelete(log['id']),
-        ),
+      );
+    }
+    return const Scaffold(body: SafeArea(child: DashboardSkeleton()));
+  }
+
+  // ---------------------------------------------------------
+  // ⚙️ SETTINGS
+  // ---------------------------------------------------------
+  void _showSettings() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Localizations.localeOf(sheetContext); // Rebuild when the language changes.
+          final p = Palette.of(sheetContext);
+          Widget label(String text) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(text, style: inter(13, weight: FontWeight.w600, color: p.muted)),
+              );
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(t('settings'), style: inter(22, weight: FontWeight.w700, color: p.ink)),
+                const SizedBox(height: 20),
+                label(t('language')),
+                SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('English')),
+                    ButtonSegment(value: true, label: Text('Türkçe')),
+                  ],
+                  selected: {isTurkish.value},
+                  onSelectionChanged: (selection) => _setLanguage(selection.first),
+                ),
+                const SizedBox(height: 20),
+                label(t('theme')),
+                SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final mode in ThemeMode.values)
+                      ButtonSegment(value: mode, label: Text(t('theme_${mode.name}'))),
+                  ],
+                  selected: {appThemeMode.value},
+                  onSelectionChanged: (selection) {
+                    _setThemeMode(selection.first);
+                    setSheetState(() {});
+                  },
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.flag_outlined),
+                  title: Text(t('goal_title'), style: inter(15, weight: FontWeight.w500, color: p.ink)),
+                  trailing: Text(
+                    _weeklyGoal > 0 ? '$_weeklyGoal ${t('mins')}' : t('goal_set'),
+                    style: inter(14, weight: FontWeight.w600, color: p.accent),
+                  ),
+                  onTap: () async {
+                    await _editGoal();
+                    if (sheetContext.mounted) setSheetState(() {});
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.logout, color: p.danger),
+                  title: Text(t('sign_out'), style: inter(15, weight: FontWeight.w500, color: p.danger)),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _signOut();
+                  },
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -1579,27 +2240,27 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   // 📝 ADD / EDIT LOG SHEET
   // ---------------------------------------------------------
 
-  /// Adds a new log, or edits [log] when given.
-  void _showLogSheet({Map<String, dynamic>? log, Set<String> historicalTags = const {}}) {
+  /// Adds a new log on [day] (today by default), or edits [log] when given.
+  void _showLogSheet({Map<String, dynamic>? log, DateTime? day, Set<String> historicalTags = const {}}) {
     const presets = [30, 45, 60, 90];
-    final originalDate = log == null ? null : logDay(log);
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
 
     String selectedTag = log?['type'].toString() ?? '';
     int selectedDuration = log == null ? 0 : logMinutes(log);
-    DateTime selectedDate = originalDate ?? _selectedDay ?? DateTime.now();
+    DateTime selectedDate = log == null ? day ?? now : logDay(log);
     bool saving = false;
-    final customDurationCtrl = TextEditingController(
-      text: selectedDuration == 0 || presets.contains(selectedDuration) ? '' : '$selectedDuration',
-    );
+    bool editingTags = false;
+    final durationCtrl = TextEditingController(text: selectedDuration == 0 ? '' : '$selectedDuration');
     final notesCtrl = TextEditingController(text: (log?['notes'] ?? '').toString());
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      useSafeArea: true,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
+          final p = Palette.of(context);
           final displayTags = {
             ..._activityTags,
             ...historicalTags.difference(_hiddenTags),
@@ -1624,6 +2285,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               } else {
                 await table.update(values).match({'id': log['id']});
               }
+              HapticFeedback.lightImpact();
               if (context.mounted) Navigator.pop(context);
             } catch (e) {
               if (!context.mounted) return;
@@ -1632,166 +2294,222 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             }
           }
 
-          Widget saveButton(Widget label) => ElevatedButton(
-                onPressed: canSave ? save : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2D3436),
-                  disabledBackgroundColor: Colors.grey.shade300,
-                  minimumSize: const Size(double.infinity, 56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: saving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : label,
-              );
+          void setDuration(int minutes) => setModalState(() {
+                selectedDuration = math.max(0, minutes);
+                durationCtrl.text = selectedDuration == 0 ? '' : '$selectedDuration';
+              });
+
+          Future<void> removeTag(String tag) async {
+            if (!await _removeTag(tag) || !context.mounted) return;
+            setModalState(() {
+              if (selectedTag == tag) selectedTag = '';
+            });
+          }
+
+          Future<void> addTag() async {
+            final tag = await _addTag();
+            if (tag != null && context.mounted) setModalState(() => selectedTag = tag);
+          }
+
+          Future<void> pickDate() async {
+            final picked = await showDatePicker(
+              context: context,
+              initialDate: selectedDate,
+              firstDate: DateTime(2020),
+              // Logs already dated in the future must stay editable.
+              lastDate: selectedDate.isAfter(DateTime.now()) ? selectedDate : DateTime.now(),
+            );
+            if (picked != null && context.mounted) setModalState(() => selectedDate = picked);
+          }
+
+          final isOtherDate = !isSameDay(selectedDate, now) && !isSameDay(selectedDate, yesterday);
 
           return DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.85,
+            initialChildSize: 0.9,
             minChildSize: 0.5,
             maxChildSize: 0.95,
-            builder: (context, scrollController) => SingleChildScrollView(
-              controller: scrollController,
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 32,
-                left: 24,
-                right: 24,
-                top: 20,
-              ),
+            builder: (context, scrollController) => Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(10)))),
-                  const SizedBox(height: 16),
-                  if (log == null)
-                    saveButton(const Text('🪵', style: TextStyle(fontSize: 22)))
-                  else
-                    Text(t('edit_log'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 24),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(color: p.line, borderRadius: BorderRadius.circular(2)),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                      children: [
+                        Text(t(log == null ? 'log_btn' : 'edit_log'), style: inter(22, weight: FontWeight.w700, color: p.ink)),
+                        const SizedBox(height: 20),
 
-                  // DATE
-                  _sheetLabel(t('date_label')),
-                  GestureDetector(
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: selectedDate,
-                        firstDate: DateTime(2020),
-                        // Logs already dated in the future must stay editable.
-                        lastDate: selectedDate.isAfter(DateTime.now()) ? selectedDate : DateTime.now(),
-                      );
-                      if (picked != null && context.mounted) setModalState(() => selectedDate = picked);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(color: const Color(0xFFF0F2F5), borderRadius: BorderRadius.circular(12)),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
-                          const SizedBox(width: 8),
-                          Text(DateFormat.yMMMd().format(selectedDate), style: const TextStyle(fontSize: 15)),
+                        // ACTIVITY
+                        Row(
+                          children: [
+                            Expanded(child: Text(t('activity_label'), style: inter(15, weight: FontWeight.w600))),
+                            if (log == null)
+                              TextButton(
+                                onPressed: () => setModalState(() => editingTags = !editingTags),
+                                child: Text(t(editingTags ? 'done' : 'edit_tags')),
+                              ),
+                          ],
+                        ),
+                        GridView(
+                          shrinkWrap: true,
+                          primary: false,
+                          padding: const EdgeInsets.only(top: 4),
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 110,
+                            mainAxisExtent: 80,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                          ),
+                          children: [
+                            for (final tag in displayTags)
+                              _buildTagTile(
+                                p,
+                                label: tag,
+                                icon: _getActivityIcon(tag),
+                                color: _getActivityColor(tag),
+                                selected: selectedTag == tag && !editingTags,
+                                deleting: editingTags,
+                                onTap: () => editingTags
+                                    ? removeTag(tag)
+                                    // Tapping again clears it, except when editing a log.
+                                    : setModalState(() => selectedTag = selectedTag == tag && log == null ? '' : tag),
+                                onLongPress: log == null ? () => removeTag(tag) : null,
+                              ),
+                            if (log == null)
+                              _buildTagTile(p, label: t('add'), icon: Icons.add, color: p.accent, onTap: addTag),
+                          ],
+                        ),
+                        if (isRestActivity(selectedTag))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(t('tip_shield'), style: inter(13, color: p.accent)),
+                          ),
+                        const SizedBox(height: 24),
+
+                        // DURATION
+                        _sheetLabel(t('duration_label')),
+                        Row(
+                          children: [
+                            IconButton.filledTonal(
+                              tooltip: t('minus_5'),
+                              onPressed: selectedDuration > 0 ? () => setDuration(selectedDuration - 5) : null,
+                              icon: const Icon(Icons.remove),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: durationCtrl,
+                                textAlign: TextAlign.center,
+                                style: inter(18, weight: FontWeight.w700, color: p.ink),
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(4),
+                                ],
+                                decoration: InputDecoration(hintText: t('custom_min')),
+                                onChanged: (val) => setModalState(() => selectedDuration = int.tryParse(val) ?? 0),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filledTonal(
+                              tooltip: t('plus_5'),
+                              onPressed: () => setDuration(selectedDuration + 5),
+                              icon: const Icon(Icons.add),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final minutes in presets)
+                              ChoiceChip(
+                                label: Text('$minutes ${t('min')}'),
+                                labelPadding: const EdgeInsets.symmetric(horizontal: 3), // Fits one row
+                                selected: selectedDuration == minutes,
+                                onSelected: (selected) => setDuration(selected ? minutes : 0),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+
+                        // DATE
+                        _sheetLabel(t('date_label')),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: Text(t('today')),
+                              selected: isSameDay(selectedDate, now),
+                              onSelected: (_) => setModalState(() => selectedDate = now),
+                            ),
+                            ChoiceChip(
+                              label: Text(t('yesterday')),
+                              selected: isSameDay(selectedDate, yesterday),
+                              onSelected: (_) => setModalState(() => selectedDate = yesterday),
+                            ),
+                            ChoiceChip(
+                              avatar: Icon(Icons.calendar_today, size: 16, color: p.muted),
+                              label: Text(isOtherDate ? DateFormat.yMMMd().format(selectedDate) : t('pick_date')),
+                              selected: isOtherDate,
+                              onSelected: (_) => pickDate(),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+
+                        // NOTES
+                        _sheetLabel(t('notes_label')),
+                        TextField(
+                          controller: notesCtrl,
+                          minLines: 2,
+                          maxLines: 4,
+                          decoration: InputDecoration(hintText: t('notes_hint')),
+                        ),
+                        if (log != null) ...[
+                          const SizedBox(height: 16),
+                          TextButton.icon(
+                            onPressed: saving
+                                ? null
+                                : () {
+                                    Navigator.pop(context);
+                                    _deleteWithUndo(log);
+                                  },
+                            style: TextButton.styleFrom(
+                              foregroundColor: p.danger,
+                              minimumSize: const Size(double.infinity, 48),
+                            ),
+                            icon: const Icon(Icons.delete_outline),
+                            label: Text(t('delete')),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 24),
 
-                  // ACTIVITY TAGS
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _sheetLabel(t('activity_label')),
-                      if (log == null)
-                        IconButton(
-                          tooltip: t('add_tag_title'),
-                          icon: const Icon(Icons.add_circle_outline, color: Colors.blue),
-                          onPressed: () async {
-                            await _addTag();
-                            if (context.mounted) setModalState(() {});
-                          },
-                        ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final tag in displayTags)
-                        InputChip(
-                          label: Text(tag),
-                          selected: selectedTag == tag,
-                          showCheckmark: false,
-                          selectedColor: _getActivityColor(tag),
-                          labelStyle: TextStyle(color: selectedTag == tag ? Colors.white : Colors.black),
-                          onSelected: (selected) => setModalState(() => selectedTag = selected || log != null ? tag : ''),
-                          deleteIcon: const Icon(Icons.close, size: 16),
-                          deleteIconColor: selectedTag == tag ? Colors.white70 : Colors.grey,
-                          onDeleted: log != null
-                              ? null
-                              : () async {
-                                  if (await _removeTag(tag) && context.mounted) {
-                                    setModalState(() {
-                                      if (selectedTag == tag) selectedTag = '';
-                                    });
-                                  }
-                                },
-                        ),
-                    ],
-                  ),
-                  if (isRestActivity(selectedTag))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(t('tip_shield'), style: TextStyle(color: Colors.green.shade800, fontSize: 12, fontStyle: FontStyle.italic)),
+                  // SAVE (always in reach)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(24, 12, 24, 12 + MediaQuery.paddingOf(context).bottom),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
+                    child: FilledButton(
+                      onPressed: canSave ? save : null,
+                      child: saving
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(t(log == null ? 'save' : 'update')),
                     ),
-                  const SizedBox(height: 24),
-
-                  // DURATION
-                  _sheetLabel(t('duration_label')),
-                  Wrap(
-                    spacing: 12,
-                    children: [
-                      for (final minutes in presets)
-                        ChoiceChip(
-                          label: Text('$minutes ${t('min')}'),
-                          selected: selectedDuration == minutes,
-                          onSelected: (selected) => setModalState(() {
-                            selectedDuration = selected ? minutes : 0;
-                            customDurationCtrl.clear();
-                          }),
-                        ),
-                    ],
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: customDurationCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: _sheetInputDecoration(t('custom_min')),
-                    onChanged: (val) => setModalState(() => selectedDuration = int.tryParse(val) ?? 0),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // NOTES
-                  _sheetLabel(t('notes_label')),
-                  TextField(controller: notesCtrl, maxLines: 3, decoration: _sheetInputDecoration(t('notes_hint'))),
-                  const SizedBox(height: 30),
-
-                  saveButton(Text(
-                    t(log == null ? 'save' : 'update'),
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  )),
-                  if (log != null) ...[
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: saving
-                          ? null
-                          : () async {
-                              if (await _confirmAndDelete(log['id']) && context.mounted) Navigator.pop(context);
-                            },
-                      style: TextButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
-                      child: Text(t('delete'), style: const TextStyle(color: Colors.red)),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -1801,24 +2519,61 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     ).whenComplete(_reloadIfNotLive);
   }
 
-  // --- HELPER METHODS ---
-  static final BoxDecoration _cardDecoration = BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(24),
-    boxShadow: [BoxShadow(color: Colors.black.withAlpha(10), blurRadius: 20, offset: const Offset(0, 8))],
-  );
+  Widget _buildTagTile(
+    Palette p, {
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    VoidCallback? onLongPress,
+    bool selected = false,
+    bool deleting = false,
+  }) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? Color.alphaBlend(color.withAlpha(45), p.card) : p.field,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: selected ? BorderSide(color: color, width: 2) : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, color: color, size: 26),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: inter(13, weight: selected ? FontWeight.w700 : FontWeight.w500, color: p.ink),
+                    ),
+                  ],
+                ),
+              ),
+              if (deleting)
+                Positioned(top: 6, right: 6, child: Icon(Icons.cancel, size: 18, color: p.danger, semanticLabel: t('delete'))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
+  // --- HELPER METHODS ---
   Widget _sheetLabel(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-      );
-
-  InputDecoration _sheetInputDecoration(String hint) => InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: const Color(0xFFF0F2F5),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Text(text, style: inter(15, weight: FontWeight.w600)),
       );
 
   String _activitySummary(String type, int minutes) => minutes > 0 ? '$type • $minutes ${t('min')}' : type;
@@ -1836,73 +2591,184 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
 
   Color _getActivityColor(String type) {
     final t = type.toLowerCase();
-    if (t.contains('yoga')) return Colors.purple;
-    if (t.contains('walk')) return Colors.blue;
-    if (t.contains('run') || t.contains('hiit')) return Colors.orange;
-    if (t.contains('weight') || t.contains('gym') || t.contains('pilates')) return Colors.indigo;
-    if (t.contains('swim')) return Colors.cyan;
-    if (isRestActivity(type)) return Colors.green;
-    return Colors.grey;
+    final (light, dark) = switch (t) {
+      _ when t.contains('yoga') => (0xFF7D5BA6, 0xFFBFA3E0),
+      _ when t.contains('walk') => (0xFF3B78A8, 0xFF8DBDE3),
+      _ when t.contains('run') || t.contains('hiit') => (0xFFB8692A, 0xFFE8AE78),
+      _ when t.contains('weight') || t.contains('gym') || t.contains('pilates') => (0xFF4F5FA8, 0xFFA3B0EC),
+      _ when t.contains('swim') => (0xFF23838F, 0xFF7CCBD4),
+      _ when isRestActivity(type) => (0xFF47835A, 0xFF93CBA3),
+      _ => (0xFF6B756F, 0xFFABB6AF),
+    };
+    return Color(_p.isDark ? dark : light);
   }
 } // This closes _DashboardScreenState
+
+/// Pulsing placeholders shaped like the Today tab.
+class DashboardSkeleton extends StatefulWidget {
+  const DashboardSkeleton({super.key});
+
+  @override
+  State<DashboardSkeleton> createState() => _DashboardSkeletonState();
+}
+
+class _DashboardSkeletonState extends State<DashboardSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 1;
+    } else {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Palette.of(context).line;
+    Widget block(double height, {double? width}) => Container(
+          height: height,
+          width: width,
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+        );
+    return FadeTransition(
+      opacity: Tween(begin: 0.45, end: 1.0).animate(_pulse),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            children: [
+              Align(alignment: Alignment.centerLeft, child: block(44, width: 180)),
+              block(168),
+              block(108),
+              block(48),
+              block(132),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class BarChartPainter extends CustomPainter {
   final List<int> values;
   final List<String> labels;
+  final Palette palette;
+  final double average;
+  final int? selected;
   final double animationValue;
 
-  BarChartPainter(this.values, this.labels, {this.animationValue = 1.0});
+  BarChartPainter(
+    this.values,
+    this.labels, {
+    required this.palette,
+    required this.average,
+    this.selected,
+    this.animationValue = 1.0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
 
-    final paint = Paint()..color = Colors.red..style = PaintingStyle.fill;
     final textPainter = TextPainter(textDirection: ui.TextDirection.ltr);
+    final maxValue = math.max(1, values.reduce(math.max));
+    final spacing = size.width / values.length;
+    final barWidth = math.min(32.0, spacing * 0.56);
+    final baseline = size.height - 22;
+    final maxBarHeight = baseline - 18;
 
-    int maxVal = values.reduce(math.max);
-    if (maxVal == 0) maxVal = 60;
-
-    double barWidth = (size.width / values.length) * 0.4;
-    double spacing = size.width / values.length;
-    double bottomLabelHeight = 20.0;
-    double topValueHeight = 15.0;
-    double availableBarHeight = size.height - bottomLabelHeight - topValueHeight;
+    void drawLabel(String text, double centerX, double y, TextStyle style) {
+      textPainter.text = TextSpan(text: text, style: style);
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(centerX - textPainter.width / 2, y));
+    }
 
     for (int i = 0; i < values.length; i++) {
-      double barHeight = (values[i] / maxVal) * availableBarHeight * animationValue;
-      double x = i * spacing + (spacing - barWidth) / 2;
-      double y = size.height - bottomLabelHeight - barHeight;
-
-      RRect rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, y, barWidth, barHeight),
-        const Radius.circular(6),
+      // The current period stands out, until another bar is tapped.
+      final highlighted = i == (selected ?? values.length - 1);
+      final center = (i + 0.5) * spacing;
+      // An empty period keeps a stub, so it reads as zero and not as missing.
+      final height = math.max(3.0, values[i] / maxValue * maxBarHeight * animationValue);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(center - barWidth / 2, baseline - height, barWidth, height),
+          Radius.circular(math.min(8, height / 2)),
+        ),
+        Paint()..color = highlighted ? palette.accent : Color.alphaBlend(palette.accent.withAlpha(85), palette.card),
       );
-      canvas.drawRRect(rect, paint);
-
-      // Draw Value (Minutes)
       if (values[i] > 0) {
-        textPainter.text = TextSpan(
-          text: '${values[i]}',
-          style: GoogleFonts.inter(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(x + (barWidth - textPainter.width) / 2, y - 14));
+        drawLabel('${values[i]}', center, baseline - height - 16,
+            inter(11, weight: FontWeight.w600, color: highlighted ? palette.accent : palette.muted));
       }
+      drawLabel(labels[i], center, size.height - 15,
+          inter(11, weight: highlighted ? FontWeight.w700 : FontWeight.w500, color: highlighted ? palette.ink : palette.muted));
+    }
 
-      textPainter.text = TextSpan(
-        text: labels[i],
-        style: GoogleFonts.inter(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.w500),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(x + (barWidth - textPainter.width) / 2, size.height - 15));
+    if (average > 0) {
+      final y = baseline - average / maxValue * maxBarHeight;
+      final line = Paint()
+        ..color = palette.muted.withAlpha(150)
+        ..strokeWidth = 1;
+      for (double x = 0; x < size.width; x += 8) {
+        canvas.drawLine(Offset(x, y), Offset(x + 4, y), line);
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant BarChartPainter oldDelegate) {
     return oldDelegate.animationValue != animationValue ||
+        oldDelegate.selected != selected ||
+        oldDelegate.palette != palette ||
         !listEquals(oldDelegate.values, values) ||
         !listEquals(oldDelegate.labels, labels);
   }
+}
+
+/// Leaves that fall once when the weekly goal is reached.
+class _LeavesPainter extends CustomPainter {
+  _LeavesPainter(this.progress, this.colors) : super(repaint: progress);
+
+  final Animation<double> progress;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = progress.value;
+    if (time == 0 || time == 1) return;
+    final random = math.Random(7); // Same leaves on every frame
+    for (var i = 0; i < 44; i++) {
+      final x = random.nextDouble() * size.width;
+      final delay = random.nextDouble() * 0.35;
+      final sway = random.nextDouble() * math.pi * 2;
+      final leaf = 7 + random.nextDouble() * 7;
+      final local = ((time - delay) / 0.65).clamp(0.0, 1.0);
+      if (local == 0 || local == 1) continue;
+      canvas.save();
+      canvas.translate(x + math.sin(local * 6 + sway) * 24, local * (size.height + 40) - 20);
+      canvas.rotate(local * 5 + sway);
+      final shape = Path()
+        ..moveTo(0, -leaf)
+        ..quadraticBezierTo(leaf, 0, 0, leaf)
+        ..quadraticBezierTo(-leaf, 0, 0, -leaf);
+      canvas.drawPath(shape, Paint()..color = colors[i % colors.length].withValues(alpha: math.min(1, (1 - local) * 3)));
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LeavesPainter oldDelegate) => !listEquals(oldDelegate.colors, colors);
 }
