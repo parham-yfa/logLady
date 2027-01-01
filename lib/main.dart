@@ -109,9 +109,9 @@ const Map<String, Map<String, String>> translations = {
     'fitness_hq': 'Logland',
     'stacking': 'Habit Stacking',
     'log_btn': 'Log Activity',
-    'save': 'Save Entry',
-    'activity_label': 'Activity Type',
-    'duration_label': 'Duration',
+    'save': 'Save',
+    'activity_label': 'Activities',
+    'set_minutes': 'Set minutes',
     'custom_min': 'Custom min',
     'min': 'min',
     'mins': 'mins',
@@ -123,7 +123,6 @@ const Map<String, Map<String, String>> translations = {
     'undo': 'Undo',
     'double_sessions': 'Double sessions',
     'tip_shield': 'Rest days keep your streak going. No duration needed.',
-    'notes_label': 'Notes',
     'notes_hint': 'Optional note...',
     'edit_log': 'Edit Log',
     'update': 'Save Changes',
@@ -135,8 +134,10 @@ const Map<String, Map<String, String>> translations = {
     'weeks': 'weeks',
     'months': 'months',
     'current_run': 'Current run',
+    'daily_streak_desc':
+        'Days with at least one log, added to your starting total. The current run restarts only when more than 10 days pass without a log, so you have time to catch up.',
     'streak_desc':
-        'Consecutive days, weeks, or months with at least one log, added to your starting total. The current run restarts after a missed day, week, or month.',
+        'Consecutive weeks or months with at least one log, added to your starting total. The current run restarts after a missed week or month.',
     'stacking_desc': 'The total count of days where you performed more than one activity.',
     'delete_tag_title': 'Delete Tag',
     'delete_tag_body': 'Remove this activity tag? Your past logs are kept.',
@@ -148,7 +149,7 @@ const Map<String, Map<String, String>> translations = {
     'error_refresh': "Can't refresh right now. Showing saved logs.",
     'error_unexpected': 'An unexpected error occurred.',
     'retry': 'Retry',
-    'log_again': 'Log again today',
+    'quick_add': 'Quick add',
     'logged': 'Logged',
     'show_all': 'Show all',
     'no_logs': 'No logs yet. Tap "Log Activity" to add your first.',
@@ -182,7 +183,7 @@ const Map<String, Map<String, String>> translations = {
     'new_password': 'New password',
     'new_password_title': 'Choose a new password.',
     'password_too_short': 'Use at least 6 characters.',
-    'tab_today': 'Today',
+    'tab_log': 'Log',
     'tab_insights': 'Insights',
     'tab_history': 'History',
     'settings': 'Settings',
@@ -194,6 +195,8 @@ const Map<String, Map<String, String>> translations = {
     'today': 'Today',
     'yesterday': 'Yesterday',
     'pick_date': 'Other date',
+    'previous_days': 'Earlier days',
+    'next_days': 'Later days',
     'daily_streak': 'Daily streak',
     'average': 'Average',
     'sessions': 'Sessions',
@@ -218,8 +221,8 @@ const Map<String, Map<String, String>> translations = {
     'stacking': 'Zincirleme',
     'log_btn': 'Aktivite Ekle',
     'save': 'Kaydet',
-    'activity_label': 'Aktivite Türü',
-    'duration_label': 'Süre',
+    'activity_label': 'Aktiviteler',
+    'set_minutes': 'Süre girin',
     'custom_min': 'Özel dk',
     'min': 'dk',
     'mins': 'dk',
@@ -231,7 +234,6 @@ const Map<String, Map<String, String>> translations = {
     'undo': 'Geri Al',
     'double_sessions': 'Çift antrenman',
     'tip_shield': 'Dinlenme günleri serinizi korur. Süre girmeniz gerekmez.',
-    'notes_label': 'Notlar',
     'notes_hint': 'İsteğe bağlı not...',
     'edit_log': 'Kaydı Düzenle',
     'update': 'Değişiklikleri Kaydet',
@@ -243,8 +245,10 @@ const Map<String, Map<String, String>> translations = {
     'weeks': 'hafta',
     'months': 'ay',
     'current_run': 'Güncel seri',
+    'daily_streak_desc':
+        'En az bir kayıt içeren günler, başlangıç toplamınıza eklenir. Güncel seri yalnızca 10 günden uzun süre kayıt girilmezse yeniden başlar; böylece eksik günleri tamamlayabilirsiniz.',
     'streak_desc':
-        'En az bir kayıt içeren ardışık gün, hafta veya aylar, başlangıç toplamınıza eklenir. Bir gün, hafta veya ay kaçırıldığında güncel seri yeniden başlar.',
+        'En az bir kayıt içeren ardışık hafta veya aylar, başlangıç toplamınıza eklenir. Bir hafta veya ay kaçırıldığında güncel seri yeniden başlar.',
     'stacking_desc': 'Birden fazla aktivite yaptığınız toplam gün sayısı.',
     'delete_tag_title': 'Etiketi Sil',
     'delete_tag_body': 'Bu aktivite etiketi kaldırılsın mı? Geçmiş kayıtlarınız korunur.',
@@ -256,7 +260,7 @@ const Map<String, Map<String, String>> translations = {
     'error_refresh': 'Şu anda yenilenemiyor. Kayıtlı veriler gösteriliyor.',
     'error_unexpected': 'Beklenmeyen bir hata oluştu.',
     'retry': 'Tekrar Dene',
-    'log_again': 'Bugün tekrar ekle',
+    'quick_add': 'Hızlı ekle',
     'logged': 'Eklendi',
     'show_all': 'Tümünü göster',
     'no_logs': 'Henüz kayıt yok. İlk kaydınız için "Aktivite Ekle"ye dokunun.',
@@ -290,7 +294,7 @@ const Map<String, Map<String, String>> translations = {
     'new_password': 'Yeni şifre',
     'new_password_title': 'Yeni bir şifre seçin.',
     'password_too_short': 'En az 6 karakter kullanın.',
-    'tab_today': 'Bugün',
+    'tab_log': 'Kayıt',
     'tab_insights': 'Analiz',
     'tab_history': 'Geçmiş',
     'settings': 'Ayarlar',
@@ -302,6 +306,8 @@ const Map<String, Map<String, String>> translations = {
     'today': 'Bugün',
     'yesterday': 'Dün',
     'pick_date': 'Başka tarih',
+    'previous_days': 'Önceki günler',
+    'next_days': 'Sonraki günler',
     'daily_streak': 'Günlük seri',
     'average': 'Ortalama',
     'sessions': 'Antrenman',
@@ -339,6 +345,17 @@ int logMinutes(Map<String, dynamic> log) => (log['duration'] as num?)?.toInt() ?
 
 DateTime startOfWeek(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
+/// The seven days shown together with [day]: today and the six days before it,
+/// or the same span a number of whole weeks earlier. Oldest first.
+List<DateTime> daysAround(DateTime day, DateTime today) {
+  // In UTC every day has 24 hours, so clock changes can't shift the count.
+  final daysAgo = DateTime.utc(today.year, today.month, today.day)
+      .difference(DateTime.utc(day.year, day.month, day.day))
+      .inDays;
+  final end = math.max(0, daysAgo) ~/ 7 * 7;
+  return [for (var i = end + 6; i >= end; i--) DateTime(today.year, today.month, today.day - i)];
+}
+
 bool isRestActivity(String type) => RegExp(r'\b(rest|dinlenme)\b').hasMatch(type.toLowerCase());
 
 /// Counts consecutive periods with a log, going back from [current]. The current
@@ -353,13 +370,28 @@ int _countRun(Set<String> logged, DateTime current, DateTime Function(DateTime) 
   return run;
 }
 
+/// How long the daily streak survives without a log, leaving time to catch up.
+const int streakGraceDays = 10;
+
+/// Counts logged days, going back from [now] until more than [streakGraceDays]
+/// pass without a log. Days that were skipped aren't counted.
+int _countLoggedDays(Iterable<DateTime> days, DateTime now) {
+  // In UTC every day has 24 hours, so clock changes can't shift the gaps.
+  var later = DateTime.utc(now.year, now.month, now.day);
+  final logged = days.map((d) => DateTime.utc(d.year, d.month, d.day)).where((d) => !d.isAfter(later)).toSet().toList()
+    ..sort((a, b) => b.compareTo(a));
+  var count = 0;
+  for (final day in logged) {
+    if (later.difference(day).inDays > streakGraceDays) break;
+    count++;
+    later = day;
+  }
+  return count;
+}
+
 ({int daily, int weekly, int monthly}) currentRuns(Iterable<DateTime> days, DateTime now) {
   return (
-    daily: _countRun(
-      days.map(dayKey).toSet(),
-      DateTime(now.year, now.month, now.day),
-      (d) => DateTime(d.year, d.month, d.day - 1),
-    ),
+    daily: _countLoggedDays(days, now),
     weekly: _countRun(
       days.map((d) => dayKey(startOfWeek(d))).toSet(),
       startOfWeek(now),
@@ -951,6 +983,27 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   }
 }
 
+/// One activity being filled in, on the Log tab or the edit sheet.
+class _Entry {
+  _Entry(this.type, {this.minutes = 0, String notes = ''})
+      : minutesText = TextEditingController(text: minutes == 0 ? '' : '$minutes'),
+        notesText = TextEditingController(text: notes);
+
+  String type;
+  int minutes;
+  final TextEditingController minutesText;
+  final TextEditingController notesText;
+
+  bool get isComplete => minutes > 0 || isRestActivity(type);
+
+  String? get notes => notesText.text.trim().isEmpty ? null : notesText.text.trim();
+
+  void setMinutes(int value) {
+    minutes = math.max(0, value);
+    minutesText.text = minutes == 0 ? '' : '$minutes';
+  }
+}
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, this.previewLogs});
 
@@ -975,13 +1028,16 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
   static const int _insightsTab = 1;
   static const int _historyTab = 2;
   int _tab = 0;
+  DateTime? _logDay; // Day chosen on the Log tab; null means today
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
   CalendarFormat _calendarFormat = CalendarFormat.week;
   TrendRange _trendRange = TrendRange.week;
   int? _selectedBar; // Tapped bar in the trend chart
   int _weeklyGoal = 0; // Minutes; 0 means no goal set
-  bool _quickLogging = false;
+  final List<_Entry> _entries = []; // Chosen on the Log tab but not saved yet
+  bool _editingTags = false;
+  bool _saving = false;
   bool? _goalReached; // null until logs have come from the server
 
   // Default Tags
@@ -1107,12 +1163,14 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
   List<Map<String, dynamic>> _visible(List<Map<String, dynamic>> logs) =>
       logs.where((e) => !_deletedIds.contains(e['id'])).toList();
 
+  int _minutesThisWeek(List<Map<String, dynamic>> logs) {
+    final weekStart = startOfWeek(DateTime.now());
+    return logs.where((log) => !logDay(log).isBefore(weekStart)).fold(0, (sum, log) => sum + logMinutes(log));
+  }
+
   /// Celebrates when new logs take this week's minutes past the goal.
   void _checkGoal({bool celebrate = true}) {
-    final weekStart = startOfWeek(DateTime.now());
-    final minutes = _visible(_logs ?? [])
-        .where((log) => !logDay(log).isBefore(weekStart))
-        .fold(0, (sum, log) => sum + logMinutes(log));
+    final minutes = _minutesThisWeek(_visible(_logs ?? []));
     final reached = _weeklyGoal > 0 && minutes >= _weeklyGoal;
     if (celebrate && reached && _goalReached == false && !MediaQuery.disableAnimationsOf(context)) {
       HapticFeedback.mediumImpact();
@@ -1139,47 +1197,63 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     if (mounted && _realtimeFailed) _subscribeToLogs();
   }
 
-  /// Adds today's log in one tap, with an undo in case the tap was a mistake.
-  Future<void> _quickLog(String type, int duration) async {
-    if (_quickLogging) return;
-    setState(() => _quickLogging = true);
-    final table = Supabase.instance.client.from('activity_logs');
+  /// Adds logs on the chosen day, with an undo in case it was a mistake.
+  Future<bool> _addLogs(List<({String type, int minutes, String? notes})> items) async {
+    if (_saving) return false;
+    setState(() => _saving = true);
+    final day = dayKey(_logDay ?? DateTime.now());
     try {
-      final saved = await table.insert({
-        'activity_date': dayKey(DateTime.now()),
-        'type': type,
-        'duration': duration,
-        'user_id': _userId,
-      }).select('id').single();
+      // One request, so either every activity is saved or none is.
+      final saved = await Supabase.instance.client.from('activity_logs').insert([
+        for (final item in items)
+          {
+            'activity_date': day,
+            'type': item.type,
+            'duration': item.minutes,
+            'notes': item.notes,
+            'user_id': _userId,
+          },
+      ]).select('id');
       HapticFeedback.lightImpact();
-      if (!mounted) return;
+      if (!mounted) return true;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: Text('${t('logged')}: ${_activitySummary(type, duration)}'),
+          content: Text('${t('logged')}: ${items.map((item) => _activitySummary(item.type, item.minutes)).join(', ')}'),
           duration: const Duration(seconds: 5),
           persist: false,
-          action: SnackBarAction(label: t('undo'), onPressed: () => _deleteLog(saved['id'])),
+          action: SnackBarAction(label: t('undo'), onPressed: () => _deleteLogs([for (final row in saved) row['id']])),
         ));
       _reloadIfNotLive();
+      return true;
     } catch (e) {
       if (mounted) _showInfoDialog(t('error_title'), t('error_save'));
+      return false;
     } finally {
-      if (mounted) setState(() => _quickLogging = false);
+      if (mounted) setState(() => _saving = false);
     }
   }
 
-  /// Hides the log right away, and brings it back if deleting fails.
-  Future<bool> _deleteLog(dynamic id) async {
-    setState(() => _deletedIds.add(id));
+  Future<void> _saveEntries() async {
+    final saving = [..._entries];
+    final saved = await _addLogs([
+      for (final entry in saving) (type: entry.type, minutes: entry.minutes, notes: entry.notes),
+    ]);
+    // The day stays chosen, ready for more.
+    if (saved && mounted) setState(() => _entries.removeWhere(saving.contains));
+  }
+
+  /// Hides the logs right away, and brings them back if deleting fails.
+  Future<bool> _deleteLogs(List<dynamic> ids) async {
+    setState(() => _deletedIds.addAll(ids));
     try {
-      await Supabase.instance.client.from('activity_logs').delete().match({'id': id});
+      await Supabase.instance.client.from('activity_logs').delete().inFilter('id', ids);
       return true;
     } catch (e) {
       // A swiped tile must leave the screen for a frame before it can return.
       await WidgetsBinding.instance.endOfFrame;
       if (mounted) {
-        setState(() => _deletedIds.remove(id));
+        setState(() => _deletedIds.removeAll(ids));
         _showInfoDialog(t('error_title'), t('error_delete'));
       }
       return false;
@@ -1187,7 +1261,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
   }
 
   Future<void> _deleteWithUndo(Map<String, dynamic> log) async {
-    if (await _deleteLog(log['id']) && mounted) _offerRestore(log);
+    if (await _deleteLogs([log['id']]) && mounted) _offerRestore(log);
   }
 
   void _offerRestore(Map<String, dynamic> log, {String? message}) {
@@ -1289,6 +1363,87 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     );
   }
 
+  /// A calendar where tapping a day chooses it at once. Dots mark logged days.
+  Future<DateTime?> _pickDay(DateTime selected) {
+    final now = DateTime.now();
+    final logged = _visible(_logs ?? []).map((log) => dayKey(logDay(log))).toSet();
+    return showDialog<DateTime>(
+      context: context,
+      builder: (c) {
+        final p = Palette.of(c);
+        final text = inter(14, weight: FontWeight.w500, color: p.ink);
+        final faded = inter(14, color: p.muted.withAlpha(130));
+        return Dialog(
+          insetPadding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TableCalendar<bool>(
+                    locale: isTurkish.value ? 'tr' : 'en',
+                    firstDay: DateTime.utc(2020, 1, 1),
+                    // Logs already dated in the future must stay editable.
+                    lastDay: selected.isAfter(now) ? selected : now,
+                    focusedDay: selected,
+                    startingDayOfWeek: StartingDayOfWeek.monday,
+                    availableGestures: AvailableGestures.horizontalSwipe,
+                    sixWeekMonthsEnforced: true, // Keeps the buttons below in place
+                    rowHeight: 44,
+                    daysOfWeekHeight: 24,
+                    daysOfWeekStyle: DaysOfWeekStyle(
+                      weekdayStyle: inter(12, color: p.muted),
+                      weekendStyle: inter(12, color: p.muted),
+                    ),
+                    headerStyle: HeaderStyle(
+                      titleCentered: true,
+                      formatButtonVisible: false,
+                      titleTextStyle: inter(15, weight: FontWeight.w600, color: p.ink),
+                      leftChevronIcon: Icon(Icons.chevron_left, color: p.muted),
+                      rightChevronIcon: Icon(Icons.chevron_right, color: p.muted),
+                    ),
+                    calendarStyle: CalendarStyle(
+                      defaultTextStyle: text,
+                      weekendTextStyle: text,
+                      outsideTextStyle: faded,
+                      disabledTextStyle: faded,
+                      todayTextStyle: text,
+                      selectedTextStyle: inter(14, weight: FontWeight.w700, color: p.onAccent),
+                      selectedDecoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+                      todayDecoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.accent, width: 1.5),
+                      ),
+                      markerDecoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+                      markerSize: 5,
+                    ),
+                    eventLoader: (day) => [if (logged.contains(dayKey(day))) true],
+                    selectedDayPredicate: (day) => isSameDay(day, selected),
+                    onDaySelected: (day, _) => Navigator.pop(c, DateTime(day.year, day.month, day.day)),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => Navigator.pop(c, DateTime(now.year, now.month, now.day)),
+                        icon: const Icon(Icons.today, size: 18),
+                        label: Text(t('today')),
+                      ),
+                      TextButton(onPressed: () => Navigator.pop(c), child: Text(t('cancel'))),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _editGoal() async {
     final text = await _askForText(
       title: t('goal_title'),
@@ -1357,7 +1512,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
             child: IndexedStack(
               index: _tab,
               children: [
-                _buildTodayTab(logs, logsByDay),
+                _buildLogTab(logs, logsByDay),
                 _buildInsightsTab(logs, logsByDay),
                 _buildHistoryTab(logsByDay),
               ],
@@ -1370,8 +1525,9 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddSheet,
+      // The Log tab is itself the form for adding logs.
+      floatingActionButton: _tab == 0 ? null : FloatingActionButton.extended(
+        onPressed: _startLogging,
         backgroundColor: _p.accent,
         foregroundColor: _p.onAccent,
         elevation: 2,
@@ -1379,25 +1535,31 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
         label: Text(t('log_btn'), style: inter(16, weight: FontWeight.w600, color: _p.onAccent)),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: _p.line))),
-        child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: _openTab,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.today_outlined),
-              selectedIcon: const Icon(Icons.today),
-              label: t('tab_today'),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_tab == 0 && _pinLogPanel) _buildLogPanel(logsByDay),
+          Container(
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: _p.line))),
+            child: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _openTab,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  selectedIcon: const Icon(Icons.edit_calendar),
+                  label: t('tab_log'),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.insights_outlined),
+                  selectedIcon: const Icon(Icons.insights),
+                  label: t('tab_insights'),
+                ),
+                NavigationDestination(icon: const Icon(Icons.history), label: t('tab_history')),
+              ],
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.insights_outlined),
-              selectedIcon: const Icon(Icons.insights),
-              label: t('tab_insights'),
-            ),
-            NavigationDestination(icon: const Icon(Icons.history), label: t('tab_history')),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1407,25 +1569,27 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     setState(() => _tab = tab);
   }
 
-  void _openAddSheet() => _showLogSheet(
-        // The calendar's day only counts while the calendar is on screen.
-        day: _tab == _insightsTab ? _selectedDay : null,
-        historicalTags: _visible(_logs ?? []).map((e) => e['type'].toString()).toSet(),
-      );
+  /// Opens the Log tab, on the calendar's day when one is chosen on Insights.
+  void _startLogging() {
+    final day = _selectedDay;
+    if (_tab == _insightsTab && day != null) _selectLogDay(day);
+    _openTab(0);
+  }
 
   /// A scrolling tab, kept to a readable width on large screens.
-  Widget _tabView(List<Widget> slivers) {
+  /// [bottomSpace] keeps the last item clear of the floating button.
+  Widget _tabView(List<Widget> slivers, {double bottomSpace = 96}) {
     return LayoutBuilder(
       builder: (context, constraints) => CustomScrollView(
         primary: false, // All tabs stay alive, so they can't share a controller.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverPadding(
-            // Bottom space keeps the last item clear of the floating button.
             padding: EdgeInsets.fromLTRB(
               math.max(20, (constraints.maxWidth - 600) / 2),
               0,
               math.max(20, (constraints.maxWidth - 600) / 2),
-              96,
+              bottomSpace,
             ),
             sliver: SliverMainAxisGroup(slivers: slivers),
           ),
@@ -1435,16 +1599,17 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
   }
 
   // ---------------------------------------------------------
-  // 🌱 TODAY
+  // 🌱 LOG
   // ---------------------------------------------------------
-  Widget _buildTodayTab(List<Map<String, dynamic>> logs, Map<String, List<Map<String, dynamic>>> logsByDay) {
+  Widget _buildLogTab(List<Map<String, dynamic>> logs, Map<String, List<Map<String, dynamic>>> logsByDay) {
     final hour = DateTime.now().hour;
     final greeting = hour >= 5 && hour < 12
         ? 'good_morning'
         : hour >= 12 && hour < 18
             ? 'good_afternoon'
             : 'good_evening';
-    final todayLogs = logsByDay[dayKey(DateTime.now())] ?? [];
+    final day = _logDay ?? DateTime.now();
+    final dayLogs = logsByDay[dayKey(day)] ?? [];
     final runs = currentRuns(logs.map(logDay), DateTime.now());
     final stacks = legacyStackCount + logsByDay.values.where((day) => day.length > 1).length;
     return _tabView([
@@ -1457,17 +1622,135 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
             _buildStreakHero(runs.daily),
             const SizedBox(height: 12),
             _buildStatsCard(runs.weekly, runs.monthly, stacks),
-            if (logs.isNotEmpty) ...[const SizedBox(height: 20), _buildQuickLog(logs)],
-            const SizedBox(height: 20),
-            _buildGoalCard(logsByDay),
-            if (todayLogs.isNotEmpty) ...[
-              _buildDayHeader(DateTime.now(), todayLogs),
-              for (final log in todayLogs) _buildLogTile(log),
+            const SizedBox(height: 12),
+            _buildActivityForm(logs),
+            if (!_pinLogPanel) _buildLogPanel(logsByDay),
+            if (logs.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _buildQuickLog(logs, day),
+              _buildDayHeader(day, dayLogs),
+              if (dayLogs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 8),
+                  child: Text(t('no_logs_day'), style: inter(14, color: _p.muted)),
+                ),
+              for (final log in dayLogs) _buildLogTile(log),
             ],
           ],
         ),
       ),
-    ]);
+    ], bottomSpace: 20);
+  }
+
+  /// Choose activities, then give each a duration and optional notes.
+  Widget _buildActivityForm(List<Map<String, dynamic>> logs) {
+    final chosen = {for (final entry in _entries) entry.type};
+    final pastTags = logs.map((log) => log['type'].toString()).toSet();
+
+    void toggle(String tag) => setState(() {
+          if (chosen.contains(tag)) {
+            _entries.removeWhere((entry) => entry.type == tag);
+          } else {
+            _entries.add(_Entry(tag));
+          }
+        });
+
+    Future<void> remove(String tag) async {
+      if (await _removeTag(tag) && mounted) setState(() => _entries.removeWhere((entry) => entry.type == tag));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(t('activity_label'), style: inter(16, weight: FontWeight.w700))),
+              TextButton(
+                onPressed: () => setState(() => _editingTags = !_editingTags),
+                child: Text(t(_editingTags ? 'done' : 'edit_tags')),
+              ),
+            ],
+          ),
+        ),
+        _buildTagGrid(
+          _p,
+          tags: {..._activityTags, ...pastTags.difference(_hiddenTags), ...chosen},
+          chosen: chosen,
+          deleting: _editingTags,
+          onTap: _editingTags ? remove : toggle,
+          onLongPress: remove,
+          onAdd: () async {
+            final tag = await _addTag();
+            if (tag == null || !mounted || _entries.any((entry) => entry.type == tag)) return;
+            setState(() => _entries.add(_Entry(tag)));
+          },
+        ),
+        const SizedBox(height: 12),
+        for (final entry in _entries)
+          _buildEntryCard(_p, entry, update: setState, onRemove: () => toggle(entry.type)),
+      ],
+    );
+  }
+
+  /// On very low screens, such as a phone on its side, a fixed panel would leave
+  /// no room for the page, so it scrolls along instead.
+  bool get _pinLogPanel => MediaQuery.sizeOf(context).height >= 500;
+
+  /// The day selector and the save button, within reach of the thumb.
+  Widget _buildLogPanel(Map<String, List<Map<String, dynamic>>> logsByDay) {
+    final incomplete = _entries.where((entry) => !entry.isComplete).firstOrNull;
+    final count = _entries.length > 1 ? ' (${_entries.length})' : '';
+    return Material(
+      color: _p.card,
+      shape: Border(top: BorderSide(color: _p.line)),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildDayPicker(_logDay ?? DateTime.now(), logsByDay),
+                if (_entries.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _saving || incomplete != null ? null : _saveEntries,
+                        child: _saving
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                            : incomplete != null
+                                ? Text(
+                                    '${t('set_minutes')}: ${incomplete.type}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  )
+                                // The log is an inside joke: keep it.
+                                : Semantics(
+                                    label: '${t('save')}$count',
+                                    excludeSemantics: true,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CustomPaint(size: const Size(46, 26), painter: _LogPainter(_p.onAccent)),
+                                        if (count.isNotEmpty) Text(count),
+                                      ],
+                                    ),
+                                  ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildHeader(String title, {String? subtitle}) {
@@ -1549,37 +1832,42 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     const soft = Color(0xFFCFE5D9);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 20),
+      padding: const EdgeInsets.fromLTRB(20, 14, 8, 14),
       decoration: BoxDecoration(color: _p.hero, borderRadius: BorderRadius.circular(24)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.local_fire_department, size: 20, color: Color(0xFFF2B866)),
-              const SizedBox(width: 8),
-              Expanded(child: Text(t('daily_streak'), style: inter(14, weight: FontWeight.w600, color: soft))),
-              IconButton(
-                tooltip: t('daily_streak'),
-                icon: const Icon(Icons.info_outline, size: 18, color: soft),
-                onPressed: () => _showInfoDialog(t('daily_streak'), t('streak_desc')),
-              ),
-            ],
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _countUp(legacyStreakDays + run, inter(56, weight: FontWeight.w800, color: Colors.white)),
-                const SizedBox(width: 8),
-                Text(t('days'), style: inter(20, weight: FontWeight.w600, color: soft)),
+                Row(
+                  children: [
+                    const Icon(Icons.local_fire_department, size: 20, color: Color(0xFFF2B866)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(t('daily_streak'), style: inter(14, weight: FontWeight.w600, color: soft))),
+                  ],
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      _countUp(legacyStreakDays + run, inter(44, weight: FontWeight.w800, color: Colors.white)),
+                      const SizedBox(width: 8),
+                      Text(t('days'), style: inter(18, weight: FontWeight.w600, color: soft)),
+                    ],
+                  ),
+                ),
+                Text('${t('current_run')}: $run', style: inter(14, weight: FontWeight.w500, color: soft)),
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text('${t('current_run')}: $run', style: inter(14, weight: FontWeight.w500, color: soft)),
+          IconButton(
+            tooltip: t('daily_streak'),
+            icon: const Icon(Icons.info_outline, size: 18, color: soft),
+            onPressed: () => _showInfoDialog(t('daily_streak'), t('daily_streak_desc')),
+          ),
         ],
       ),
     );
@@ -1639,15 +1927,126 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     );
   }
 
+  void _selectLogDay(DateTime day) =>
+      setState(() => _logDay = isSameDay(day, DateTime.now()) ? null : DateTime(day.year, day.month, day.day));
+
+  /// Chooses the day that new logs go to. The arrows move a whole week, and the
+  /// title opens a calendar for days further back.
+  Widget _buildDayPicker(DateTime day, Map<String, List<Map<String, dynamic>>> logsByDay) {
+    final now = DateTime.now();
+    final days = daysAround(day, now);
+    final firstDay = DateTime(2020);
+    final weekBefore = DateTime(day.year, day.month, day.day - 7);
+    final range = DateFormat('d MMM');
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: t('previous_days'),
+              onPressed: weekBefore.isBefore(firstDay) ? null : () => _selectLogDay(weekBefore),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: TextButton.icon(
+                onPressed: () async {
+                  final picked = await _pickDay(day);
+                  if (picked != null && mounted) _selectLogDay(picked);
+                },
+                icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                label: Text(
+                  '${range.format(days.first)} – ${range.format(days.last)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: t('next_days'),
+              onPressed: isSameDay(days.last, now)
+                  ? null
+                  : () => _selectLogDay(DateTime(day.year, day.month, day.day + 7)),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            for (final d in days)
+              Expanded(
+                child: _buildDayCell(
+                  d,
+                  selected: isSameDay(d, day),
+                  logged: logsByDay.containsKey(dayKey(d)),
+                  isToday: isSameDay(d, now),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDayCell(DateTime day, {required bool selected, required bool logged, required bool isToday}) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${DateFormat.yMMMMEEEEd().format(day)}${logged ? ', ${t('logged')}' : ''}',
+      excludeSemantics: true,
+      onTap: () => _selectLogDay(day),
+      child: InkWell(
+        key: ValueKey('day-${dayKey(day)}'),
+        onTap: () => _selectLogDay(day),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              Text(
+                DateFormat.E().format(day),
+                maxLines: 1,
+                style: inter(11, weight: isToday ? FontWeight.w700 : FontWeight.w400, color: isToday ? _p.ink : _p.muted),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? _p.accent : _p.field,
+                  shape: BoxShape.circle,
+                  border: isToday && !selected ? Border.all(color: _p.accent, width: 1.5) : null,
+                ),
+                child: Text(
+                  '${day.day}',
+                  style: inter(14, weight: FontWeight.w600, color: selected ? _p.onAccent : _p.ink),
+                ),
+              ),
+              const SizedBox(height: 4),
+              // Marks days that already have a log.
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: logged ? _p.accent : Colors.transparent, shape: BoxShape.circle),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// One-tap repeats of the most recent distinct activities.
-  Widget _buildQuickLog(List<Map<String, dynamic>> logs) {
+  Widget _buildQuickLog(List<Map<String, dynamic>> logs, DateTime day) {
     final recent = logs.map((log) => (log['type'].toString(), logMinutes(log))).toSet().take(4);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(t('log_again'), style: inter(14, weight: FontWeight.w600)),
+          child: Text('${t('quick_add')}: ${_dayTitle(day)}', style: inter(14, weight: FontWeight.w600)),
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -1659,7 +2058,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                   child: ActionChip(
                     avatar: Icon(_getActivityIcon(type), size: 18, color: _getActivityColor(type)),
                     label: Text(_activitySummary(type, duration)),
-                    onPressed: _quickLogging ? null : () => _quickLog(type, duration),
+                    onPressed: _saving ? null : () => _addLogs([(type: type, minutes: duration, notes: null)]),
                   ),
                 ),
             ],
@@ -1669,107 +2068,56 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     );
   }
 
-  Widget _buildGoalCard(Map<String, List<Map<String, dynamic>>> logsByDay) {
-    final now = DateTime.now();
-    final monday = startOfWeek(now);
-    final week = [for (var i = 0; i < 7; i++) DateTime(monday.year, monday.month, monday.day + i)];
-    final minutes = week.expand((day) => logsByDay[dayKey(day)] ?? const []).fold(0, (sum, log) => sum + logMinutes(log));
-    final hasGoal = _weeklyGoal > 0;
-    final reached = hasGoal && minutes >= _weeklyGoal;
-    return Material(
-      color: _p.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _p.line)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: _editGoal,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 92,
-                height: 92,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: hasGoal ? math.min(1, minutes / _weeklyGoal) : 0),
-                      duration: _motion(900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, progress, _) => CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 9,
-                        strokeCap: StrokeCap.round,
-                        color: _p.accent,
-                        backgroundColor: _p.field,
-                      ),
-                    ),
-                    Center(
-                      child: reached
-                          ? Icon(Icons.check_rounded, size: 36, color: _p.accent)
-                          : hasGoal
-                              ? Text('${minutes * 100 ~/ _weeklyGoal}%', style: inter(20, weight: FontWeight.w700))
-                              : Icon(Icons.flag_outlined, size: 30, color: _p.accent),
-                    ),
-                  ],
+  /// Progress towards the weekly goal, which is set in Settings.
+  Widget _buildGoalCard(List<Map<String, dynamic>> logs) {
+    final minutes = _minutesThisWeek(logs);
+    final reached = minutes >= _weeklyGoal;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      decoration: _p.cardDecoration,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 72,
+            height: 72,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: math.min(1, minutes / _weeklyGoal)),
+                  duration: _motion(900),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, progress, _) => CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 8,
+                    strokeCap: StrokeCap.round,
+                    color: _p.accent,
+                    backgroundColor: _p.field,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text(t('goal_title'), style: inter(13, weight: FontWeight.w600, color: _p.muted))),
-                        Icon(Icons.edit_outlined, size: 16, color: _p.muted),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      hasGoal ? '$minutes / $_weeklyGoal ${t('mins')}' : '$minutes ${t('mins')}',
-                      style: inter(18, weight: FontWeight.w700),
-                    ),
-                    if (reached || !hasGoal)
-                      Text(t(reached ? 'goal_done' : 'goal_set'), style: inter(13, weight: FontWeight.w600, color: _p.accent)),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final day in week)
-                          Expanded(
-                            child: _buildWeekDot(day, active: logsByDay.containsKey(dayKey(day)), isToday: isSameDay(day, now)),
-                          ),
-                      ],
-                    ),
-                  ],
+                Center(
+                  child: reached
+                      ? Icon(Icons.check_rounded, size: 32, color: _p.accent)
+                      : Text('${minutes * 100 ~/ _weeklyGoal}%', style: inter(16, weight: FontWeight.w700)),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t('goal_title'), style: inter(13, weight: FontWeight.w600, color: _p.muted)),
+                const SizedBox(height: 4),
+                Text('$minutes / $_weeklyGoal ${t('mins')}', style: inter(18, weight: FontWeight.w700)),
+                if (reached) Text(t('goal_done'), style: inter(13, weight: FontWeight.w600, color: _p.accent)),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildWeekDot(DateTime day, {required bool active, required bool isToday}) {
-    return Column(
-      children: [
-        Container(
-          width: 20,
-          height: 20,
-          decoration: BoxDecoration(
-            color: active ? _p.accent : _p.field,
-            shape: BoxShape.circle,
-            border: isToday && !active ? Border.all(color: _p.accent, width: 1.5) : null,
-          ),
-          child: active ? Icon(Icons.check, size: 13, color: _p.onAccent) : null,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          DateFormat('EEEEE').format(day),
-          style: inter(11, weight: isToday ? FontWeight.w700 : FontWeight.w400, color: isToday ? _p.ink : _p.muted),
-        ),
-      ],
     );
   }
 
@@ -1785,6 +2133,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(t('tab_insights')),
+            if (_weeklyGoal > 0) _buildGoalCard(logs),
             _buildActivityChart(logs),
             const SizedBox(height: 12),
             _buildCalendar(logsByDay),
@@ -2113,7 +2462,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: _p.line)),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
-            onTap: () => _showLogSheet(log: log),
+            onTap: () => _showEditSheet(log),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             leading: Container(
               padding: const EdgeInsets.all(10),
@@ -2237,22 +2586,15 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
   }
 
   // ---------------------------------------------------------
-  // 📝 ADD / EDIT LOG SHEET
+  // 📝 EDIT LOG SHEET
   // ---------------------------------------------------------
 
-  /// Adds a new log on [day] (today by default), or edits [log] when given.
-  void _showLogSheet({Map<String, dynamic>? log, DateTime? day, Set<String> historicalTags = const {}}) {
-    const presets = [30, 45, 60, 90];
+  void _showEditSheet(Map<String, dynamic> log) {
     final now = DateTime.now();
     final yesterday = DateTime(now.year, now.month, now.day - 1);
-
-    String selectedTag = log?['type'].toString() ?? '';
-    int selectedDuration = log == null ? 0 : logMinutes(log);
-    DateTime selectedDate = log == null ? day ?? now : logDay(log);
+    final entry = _Entry(log['type'].toString(), minutes: logMinutes(log), notes: (log['notes'] ?? '').toString());
+    DateTime selectedDate = logDay(log);
     bool saving = false;
-    bool editingTags = false;
-    final durationCtrl = TextEditingController(text: selectedDuration == 0 ? '' : '$selectedDuration');
-    final notesCtrl = TextEditingController(text: (log?['notes'] ?? '').toString());
 
     showModalBottomSheet<void>(
       context: context,
@@ -2261,30 +2603,17 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
           final p = Palette.of(context);
-          final displayTags = {
-            ..._activityTags,
-            ...historicalTags.difference(_hiddenTags),
-            if (log != null) log['type'].toString(),
-          };
-          final canSave = !saving && selectedTag.isNotEmpty && (selectedDuration > 0 || isRestActivity(selectedTag));
 
           Future<void> save() async {
             if (saving) return;
             setModalState(() => saving = true);
-            final notes = notesCtrl.text.trim();
-            final values = {
-              'activity_date': dayKey(selectedDate),
-              'type': selectedTag,
-              'duration': selectedDuration,
-              'notes': notes.isEmpty ? null : notes,
-            };
-            final table = Supabase.instance.client.from('activity_logs');
             try {
-              if (log == null) {
-                await table.insert({...values, 'user_id': _userId});
-              } else {
-                await table.update(values).match({'id': log['id']});
-              }
+              await Supabase.instance.client.from('activity_logs').update({
+                'activity_date': dayKey(selectedDate),
+                'type': entry.type,
+                'duration': entry.minutes,
+                'notes': entry.notes,
+              }).match({'id': log['id']});
               HapticFeedback.lightImpact();
               if (context.mounted) Navigator.pop(context);
             } catch (e) {
@@ -2294,31 +2623,8 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
             }
           }
 
-          void setDuration(int minutes) => setModalState(() {
-                selectedDuration = math.max(0, minutes);
-                durationCtrl.text = selectedDuration == 0 ? '' : '$selectedDuration';
-              });
-
-          Future<void> removeTag(String tag) async {
-            if (!await _removeTag(tag) || !context.mounted) return;
-            setModalState(() {
-              if (selectedTag == tag) selectedTag = '';
-            });
-          }
-
-          Future<void> addTag() async {
-            final tag = await _addTag();
-            if (tag != null && context.mounted) setModalState(() => selectedTag = tag);
-          }
-
           Future<void> pickDate() async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: selectedDate,
-              firstDate: DateTime(2020),
-              // Logs already dated in the future must stay editable.
-              lastDate: selectedDate.isAfter(DateTime.now()) ? selectedDate : DateTime.now(),
-            );
+            final picked = await _pickDay(selectedDate);
             if (picked != null && context.mounted) setModalState(() => selectedDate = picked);
           }
 
@@ -2344,104 +2650,8 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                       controller: scrollController,
                       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                       children: [
-                        Text(t(log == null ? 'log_btn' : 'edit_log'), style: inter(22, weight: FontWeight.w700, color: p.ink)),
+                        Text(t('edit_log'), style: inter(22, weight: FontWeight.w700, color: p.ink)),
                         const SizedBox(height: 20),
-
-                        // ACTIVITY
-                        Row(
-                          children: [
-                            Expanded(child: Text(t('activity_label'), style: inter(15, weight: FontWeight.w600))),
-                            if (log == null)
-                              TextButton(
-                                onPressed: () => setModalState(() => editingTags = !editingTags),
-                                child: Text(t(editingTags ? 'done' : 'edit_tags')),
-                              ),
-                          ],
-                        ),
-                        GridView(
-                          shrinkWrap: true,
-                          primary: false,
-                          padding: const EdgeInsets.only(top: 4),
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 110,
-                            mainAxisExtent: 80,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                          ),
-                          children: [
-                            for (final tag in displayTags)
-                              _buildTagTile(
-                                p,
-                                label: tag,
-                                icon: _getActivityIcon(tag),
-                                color: _getActivityColor(tag),
-                                selected: selectedTag == tag && !editingTags,
-                                deleting: editingTags,
-                                onTap: () => editingTags
-                                    ? removeTag(tag)
-                                    // Tapping again clears it, except when editing a log.
-                                    : setModalState(() => selectedTag = selectedTag == tag && log == null ? '' : tag),
-                                onLongPress: log == null ? () => removeTag(tag) : null,
-                              ),
-                            if (log == null)
-                              _buildTagTile(p, label: t('add'), icon: Icons.add, color: p.accent, onTap: addTag),
-                          ],
-                        ),
-                        if (isRestActivity(selectedTag))
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(t('tip_shield'), style: inter(13, color: p.accent)),
-                          ),
-                        const SizedBox(height: 24),
-
-                        // DURATION
-                        _sheetLabel(t('duration_label')),
-                        Row(
-                          children: [
-                            IconButton.filledTonal(
-                              tooltip: t('minus_5'),
-                              onPressed: selectedDuration > 0 ? () => setDuration(selectedDuration - 5) : null,
-                              icon: const Icon(Icons.remove),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                controller: durationCtrl,
-                                textAlign: TextAlign.center,
-                                style: inter(18, weight: FontWeight.w700, color: p.ink),
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(4),
-                                ],
-                                decoration: InputDecoration(hintText: t('custom_min')),
-                                onChanged: (val) => setModalState(() => selectedDuration = int.tryParse(val) ?? 0),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton.filledTonal(
-                              tooltip: t('plus_5'),
-                              onPressed: () => setDuration(selectedDuration + 5),
-                              icon: const Icon(Icons.add),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final minutes in presets)
-                              ChoiceChip(
-                                label: Text('$minutes ${t('min')}'),
-                                labelPadding: const EdgeInsets.symmetric(horizontal: 3), // Fits one row
-                                selected: selectedDuration == minutes,
-                                onSelected: (selected) => setDuration(selected ? minutes : 0),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
 
                         // DATE
                         _sheetLabel(t('date_label')),
@@ -2469,16 +2679,16 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                         ),
                         const SizedBox(height: 24),
 
-                        // NOTES
-                        _sheetLabel(t('notes_label')),
-                        TextField(
-                          controller: notesCtrl,
-                          minLines: 2,
-                          maxLines: 4,
-                          decoration: InputDecoration(hintText: t('notes_hint')),
+                        // ACTIVITY
+                        _sheetLabel(t('activity_label')),
+                        _buildTagGrid(
+                          p,
+                          tags: {..._activityTags, log['type'].toString()},
+                          chosen: {entry.type},
+                          onTap: (tag) => setModalState(() => entry.type = tag),
                         ),
-                        if (log != null) ...[
-                          const SizedBox(height: 16),
+                        const SizedBox(height: 16),
+                        _buildEntryCard(p, entry, update: setModalState),
                           TextButton.icon(
                             onPressed: saving
                                 ? null
@@ -2493,7 +2703,6 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                             icon: const Icon(Icons.delete_outline),
                             label: Text(t('delete')),
                           ),
-                        ],
                       ],
                     ),
                   ),
@@ -2504,10 +2713,10 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                     padding: EdgeInsets.fromLTRB(24, 12, 24, 12 + MediaQuery.paddingOf(context).bottom),
                     decoration: BoxDecoration(border: Border(top: BorderSide(color: p.line))),
                     child: FilledButton(
-                      onPressed: canSave ? save : null,
+                      onPressed: !saving && entry.isComplete ? save : null,
                       child: saving
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(t(log == null ? 'save' : 'update')),
+                          : Text(t('update')),
                     ),
                   ),
                 ],
@@ -2519,8 +2728,148 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     ).whenComplete(_reloadIfNotLive);
   }
 
+  Widget _buildTagGrid(
+    Palette p, {
+    required Set<String> tags,
+    required Set<String> chosen,
+    required void Function(String) onTap,
+    void Function(String)? onLongPress,
+    VoidCallback? onAdd,
+    bool deleting = false,
+  }) {
+    return GridView(
+      shrinkWrap: true,
+      primary: false,
+      padding: const EdgeInsets.only(top: 4),
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 110,
+        mainAxisExtent: 80,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+      ),
+      children: [
+        for (final tag in tags)
+          _buildTagTile(
+            p,
+            key: ValueKey('tag-$tag'),
+            label: tag,
+            icon: _getActivityIcon(tag),
+            color: _getActivityColor(tag),
+            selected: !deleting && chosen.contains(tag),
+            deleting: deleting,
+            onTap: () => onTap(tag),
+            onLongPress: onLongPress == null ? null : () => onLongPress(tag),
+          ),
+        if (onAdd != null) _buildTagTile(p, label: t('add'), icon: Icons.add, color: p.accent, onTap: onAdd),
+      ],
+    );
+  }
+
+  /// Duration and notes of one activity.
+  Widget _buildEntryCard(
+    Palette p,
+    _Entry entry, {
+    required void Function(VoidCallback) update,
+    VoidCallback? onRemove,
+  }) {
+    const presets = [30, 45, 60, 90];
+    return Container(
+      key: ObjectKey(entry),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: p.cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Icon(_getActivityIcon(entry.type), size: 22, color: _getActivityColor(entry.type)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    entry.type,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: inter(15, weight: FontWeight.w600, color: p.ink),
+                  ),
+                ),
+                if (onRemove != null)
+                  IconButton(
+                    tooltip: t('delete'),
+                    onPressed: onRemove,
+                    icon: Icon(Icons.close, size: 20, color: p.muted),
+                  ),
+              ],
+            ),
+          ),
+          if (isRestActivity(entry.type))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(t('tip_shield'), style: inter(13, color: p.accent)),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              IconButton.filledTonal(
+                tooltip: t('minus_5'),
+                onPressed: entry.minutes > 0 ? () => update(() => entry.setMinutes(entry.minutes - 5)) : null,
+                icon: const Icon(Icons.remove),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: entry.minutesText,
+                  textAlign: TextAlign.center,
+                  style: inter(18, weight: FontWeight.w700, color: p.ink),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(4),
+                  ],
+                  decoration: InputDecoration(hintText: t('custom_min')),
+                  onChanged: (value) => update(() => entry.minutes = int.tryParse(value) ?? 0),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: t('plus_5'),
+                onPressed: () => update(() => entry.setMinutes(entry.minutes + 5)),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 8,
+            children: [
+              for (final minutes in presets)
+                ChoiceChip(
+                  label: Text('$minutes ${t('min')}'),
+                  labelPadding: EdgeInsets.zero, // Fits one row
+                  selected: entry.minutes == minutes,
+                  onSelected: (selected) => update(() => entry.setMinutes(selected ? minutes : 0)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: entry.notesText,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(hintText: t('notes_hint')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTagTile(
     Palette p, {
+    Key? key,
     required String label,
     required IconData icon,
     required Color color,
@@ -2530,6 +2879,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
     bool deleting = false,
   }) {
     return Semantics(
+      key: key,
       button: true,
       selected: selected,
       child: Material(
@@ -2604,7 +2954,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
   }
 } // This closes _DashboardScreenState
 
-/// Pulsing placeholders shaped like the Today tab.
+/// Pulsing placeholders shaped like the Log tab.
 class DashboardSkeleton extends StatefulWidget {
   const DashboardSkeleton({super.key});
 
@@ -2650,10 +3000,9 @@ class _DashboardSkeletonState extends State<DashboardSkeleton> with SingleTicker
             padding: const EdgeInsets.all(20),
             children: [
               Align(alignment: Alignment.centerLeft, child: block(44, width: 180)),
-              block(168),
+              block(122),
               block(108),
-              block(48),
-              block(132),
+              block(256),
             ],
           ),
         ),
@@ -2736,6 +3085,49 @@ class BarChartPainter extends CustomPainter {
         !listEquals(oldDelegate.values, values) ||
         !listEquals(oldDelegate.labels, labels);
   }
+}
+
+/// A wooden log in outline: a cut end with rings, bark lines and a stub of a
+/// branch. Drawn on a 46 x 26 grid.
+class _LogPainter extends CustomPainter {
+  const _LogPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 46, size.height / 26);
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    // Cut end, with growth rings.
+    canvas.drawOval(const Rect.fromLTRB(2, 7, 14, 25), line);
+    canvas.drawOval(const Rect.fromLTRB(5.5, 12, 10.5, 20), line);
+    // Trunk, open where the branch grows out.
+    canvas.drawPath(
+      Path()
+        ..moveTo(8, 7)
+        ..lineTo(23, 7)
+        ..lineTo(26, 1.5)
+        ..lineTo(31, 3)
+        ..lineTo(30, 7)
+        ..lineTo(38, 7)
+        ..arcToPoint(const Offset(38, 25), radius: const Radius.elliptical(6, 9))
+        ..lineTo(8, 25),
+      line,
+    );
+    // Bark.
+    canvas.drawLine(const Offset(19, 12.5), const Offset(28, 12.5), line);
+    canvas.drawLine(const Offset(33, 12.5), const Offset(37, 12.5), line);
+    canvas.drawLine(const Offset(18, 19), const Offset(23, 19), line);
+    canvas.drawLine(const Offset(28, 19), const Offset(36, 19), line);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LogPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// Leaves that fall once when the weekly goal is reached.

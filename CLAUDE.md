@@ -41,7 +41,7 @@ This is a single-file Flutter app. **All application code lives in `lib/main.dar
 - `LogLadyApp`: root `MaterialApp`, theme and locale.
 - `AuthGate`: chooses between `AuthScreen`, `NewPasswordScreen` (after a reset link) and `DashboardScreen`.
 - `Palette`: every colour, in light and dark; get it with `Palette.of(context)`. Style text with `inter(size, weight:, color:)`, never a bare `TextStyle` (each Inter weight is a separate font file).
-- `DashboardScreen` / `_DashboardScreenState`: the main screen, with Today, Insights and History tabs in an `IndexedStack`. `_showLogSheet()` handles both adding and editing; `_showSettings()` holds language, theme, goal and sign-out. Tests pass `previewLogs` to run it without Supabase.
+- `DashboardScreen` / `_DashboardScreenState`: the main screen, with Log, Insights and History tabs in an `IndexedStack`. The Log tab is itself the form for adding: chosen activities are kept in `_entries` and saved together by `_addLogs()` for the day in `_logDay` (null means today). Its day selector and save button sit in a panel fixed above the navigation bar. `_showEditSheet()` edits an existing log; `_pickDay()` is the calendar dialog. The weekly goal shows on Insights and is set only in Settings. `_showSettings()` holds language, theme, goal and sign-out. Tests pass `previewLogs` to run it without Supabase.
 - Deleting has no confirmation: `_deleteWithUndo()` deletes at once and Undo saves the log again with a new id.
 - `BarChartPainter`: draws the animated trend chart.
 
@@ -49,7 +49,7 @@ This is a single-file Flutter app. **All application code lives in `lib/main.dar
 English and Turkish via the `translations` map and top-level `t(String key)`. All UI strings must go through `t()`; a test checks both languages have the same keys. Screens call `Localizations.localeOf(context)` in `build` so they rebuild on a language change.
 
 ### Streaks
-`currentRuns()` counts consecutive days, Monday-based weeks, and months. The dashboard adds **legacy offsets**: `legacyStreakDays = 5000` (divided by 7 and 30 for weeks and months) and `legacyStackCount = 50` for multi-activity days. The caption under each total shows the current run without the offset.
+`currentRuns()` counts logged days until more than `streakGraceDays` (10) pass without a log, and consecutive Monday-based weeks and months. The dashboard adds **legacy offsets**: `legacyStreakDays = 5000` (divided by 7 and 30 for weeks and months) and `legacyStackCount = 50` for multi-activity days. The caption under each total shows the current run without the offset.
 
 ### Activity Tags
 Users can add and delete tags. Tags found in past logs are offered too, unless deleted (`_hiddenTags`). `_getActivityColor` / `_getActivityIcon` map names by `String.contains()`; rest activities use `isRestActivity()`.

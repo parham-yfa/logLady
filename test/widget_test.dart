@@ -33,6 +33,26 @@ void main() {
     });
   });
 
+  group('day picker', () {
+    final today = DateTime(2027, 1, 1);
+
+    test('shows today and the six days before it', () {
+      final days = daysAround(today, today);
+      expect((days.first, days.last), (DateTime(2026, 12, 26), today));
+      expect(daysAround(DateTime(2026, 12, 26), today), days);
+    });
+
+    test('goes back in whole weeks, always including the chosen day', () {
+      for (var i = 0; i < 400; i++) {
+        final day = DateTime(2027, 1, 1 - i);
+        final days = daysAround(day, today);
+        expect(days, hasLength(7));
+        expect(days, contains(day));
+      }
+      expect(daysAround(DateTime(2026, 12, 25), today).last, DateTime(2026, 12, 25));
+    });
+  });
+
   group('streaks', () {
     final now = DateTime(2027, 1, 1, 9); // A Friday
 
@@ -46,10 +66,18 @@ void main() {
       expect(currentRuns([...days, DateTime(2027, 1, 1)], now).daily, 3);
     });
 
-    test('a missed day breaks the daily run but not the weekly one', () {
-      final runs = currentRuns([DateTime(2026, 12, 30), DateTime(2026, 12, 22), DateTime(2026, 12, 15)], now);
-      expect(runs.daily, 0);
-      expect(runs.weekly, 3);
+    test('the daily run counts logged days and survives ten days without a log', () {
+      expect(currentRuns([DateTime(2026, 12, 22), DateTime(2026, 12, 12)], now).daily, 2);
+      expect(currentRuns([DateTime(2026, 12, 21)], now).daily, 0);
+    });
+
+    test('logging today first keeps a run whose recent days are still missing', () {
+      final days = [DateTime(2027, 1, 1), DateTime(2026, 12, 24), DateTime(2026, 12, 23), DateTime(2026, 12, 12)];
+      expect(currentRuns(days, now).daily, 3); // The 11-day gap ends it
+    });
+
+    test('a missed day does not break the weekly run', () {
+      expect(currentRuns([DateTime(2026, 12, 30), DateTime(2026, 12, 22), DateTime(2026, 12, 15)], now).weekly, 3);
     });
 
     test('a missed week and a missed month break their runs', () {
@@ -151,7 +179,7 @@ void main() {
     testWidgets('a new user sees the welcome card', (tester) async {
       await open(tester, []);
       expect(find.text('Welcome to Logland'), findsOneWidget);
-      expect(find.text('Log again today'), findsNothing);
+      expect(find.textContaining('Quick add'), findsNothing);
     });
 
     testWidgets('all tabs and sheets fit a small phone in both languages and themes', (tester) async {
@@ -160,37 +188,118 @@ void main() {
         setTurkish(turkish);
         appThemeMode.value = turkish ? ThemeMode.dark : ThemeMode.light;
         await tester.pumpAndSettle();
-        for (final tab in ['tab_insights', 'tab_history', 'tab_today']) {
+        for (final tab in ['tab_insights', 'tab_history', 'tab_log']) {
           await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(t(tab))));
           await tester.pumpAndSettle();
         }
-        for (final open in [find.byTooltip(t('settings')), find.byType(FloatingActionButton)]) {
-          await tester.tap(open);
-          await tester.pumpAndSettle();
-          expect(find.byType(BottomSheet), findsOneWidget);
-          await tester.tapAt(const Offset(10, 5));
-          await tester.pumpAndSettle();
-          expect(find.byType(BottomSheet), findsNothing);
-        }
+        await tester.ensureVisible(find.byTooltip(t('settings')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip(t('settings')));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        await tester.tapAt(const Offset(10, 5));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsOneWidget);
+        await tester.tap(find.text(t('cancel')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byType(ListTile));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(ListTile));
+        await tester.pumpAndSettle();
+        expect(find.text(t('edit_log')), findsOneWidget);
+        await tester.tapAt(const Offset(10, 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.ensureVisible(find.byKey(const ValueKey('tag-Yoga')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('tag-Yoga')));
+        await tester.pumpAndSettle();
+        expect(find.byType(FilledButton), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('tag-Yoga')));
+        await tester.pumpAndSettle();
       }
     });
 
-    testWidgets('saving needs an activity and a duration, except for rest', (tester) async {
+    testWidgets('several activities can be saved once each has a duration, except for rest', (tester) async {
       await open(tester, logs);
-      await tester.tap(find.byType(FloatingActionButton));
-      await tester.pumpAndSettle();
-      Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
-      bool canSave() => tester.widget<FilledButton>(inSheet(find.byType(FilledButton))).onPressed != null;
-      expect(canSave(), isFalse);
-      await tester.tap(inSheet(find.text('Rest')));
-      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsNothing);
+      bool canSave() => tester.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
+      Future<void> tap(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.byType(FilledButton), findsNothing);
+      await tap(find.byKey(const ValueKey('tag-Rest')));
       expect(canSave(), isTrue);
-      await tester.tap(inSheet(find.text('Yoga')));
-      await tester.pumpAndSettle();
+      await tap(find.byKey(const ValueKey('tag-Yoga')));
       expect(canSave(), isFalse);
-      await tester.tap(find.byTooltip('5 minutes more'));
-      await tester.pumpAndSettle();
+      expect(find.text('Set minutes: Yoga'), findsOneWidget);
+      await tap(find.byTooltip('5 minutes more').last);
       expect(canSave(), isTrue);
+      expect(find.bySemanticsLabel('Save (2)'), findsOneWidget);
+    });
+
+    testWidgets('the chosen day is used for its logs and quick add', (tester) async {
+      await open(tester, logs);
+      expect(find.text('Quick add: Today'), findsOneWidget);
+      expect(find.byType(ListTile), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('day-${dayKey(DateTime(now.year, now.month, now.day - 1))}')));
+      await tester.pumpAndSettle();
+      expect(find.text('Quick add: Yesterday'), findsOneWidget);
+      expect(find.byType(ListTile), findsNWidgets(2));
+    });
+
+    testWidgets('the calendar chooses a day in one tap and can return to today', (tester) async {
+      await open(tester, logs);
+      Future<void> openCalendar() async {
+        await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+        await tester.pumpAndSettle();
+      }
+
+      Finder inDialog(Finder finder) => find.descendant(of: find.byType(Dialog), matching: finder);
+      await openCalendar();
+      await tester.tap(inDialog(find.byIcon(Icons.chevron_left)));
+      await tester.pumpAndSettle();
+      await tester.tap(inDialog(find.text('15')));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byKey(ValueKey('day-${dayKey(DateTime(now.year, now.month - 1, 15))}')), findsOneWidget);
+      expect(find.text('Quick add: Today'), findsNothing);
+      await openCalendar();
+      await tester.tap(inDialog(find.text('Today')));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Quick add: Today'), findsOneWidget);
+    });
+
+    testWidgets('the arrows move the chosen day by a week, but not past today', (tester) async {
+      await open(tester, logs);
+      bool canGoLater() =>
+          tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right).first).onPressed != null;
+      expect(canGoLater(), isFalse);
+      await tester.tap(find.byTooltip('Earlier days'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('day-${dayKey(DateTime(now.year, now.month, now.day - 7))}')), findsOneWidget);
+      expect(find.text('No logs on this day.'), findsOneWidget);
+      expect(canGoLater(), isTrue);
+      await tester.tap(find.byTooltip('Later days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quick add: Today'), findsOneWidget);
+    });
+
+    testWidgets('the weekly goal shows on Insights and only changes in Settings', (tester) async {
+      await open(tester, logs);
+      expect(find.text('Weekly Goal'), findsNothing);
+      await tester.tap(find.text('Insights'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Weekly Goal'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
     });
 
     testWidgets('a swiped log comes back when deleting fails', (tester) async {
